@@ -119,4 +119,6 @@ source catkin_ws/devel/setup.bash
 
 迁移验证采用“新目录干净克隆 → 从随附源码重建 SDK2 和 ROS 包 → 恢复 Viewer → 检查 launch 与 IMU 消息”的方式。它验证路径及仓库内容的完整性，不等于在另一台全新操作系统上安装全部系统软件；目标主机仍需满足第 1、2 节的系统、USB 和网络条件。
 
+本次具体结果见 [干净检出迁移验证记录](docs/MIGRATION_VALIDATION.md)。
+
 第三方来源和许可见 [THIRD_PARTY.md](THIRD_PARTY.md)。
