@@ -1,0 +1,5 @@
+<launch>
+  <!-- Mode 69 is 640x480 at 30 Hz, supported by the connected Astra Pro Plus. -->
+  <param name="/camera/driver/ir_mode" type="int" value="69" />
+  <include file="$(find astra_camera)/launch/astraproplus.launch" />
+</launch>

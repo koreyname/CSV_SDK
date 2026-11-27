@@ -1,0 +1,50 @@
+{
+  "validation": "actual launch TF nodes on isolated ROS master; hardware untouched",
+  "transforms": [
+    {
+      "target_frame": "livox_frame",
+      "source_frame": "imu_link",
+      "xyz_m": [
+        0.011,
+        0.02329,
+        -0.04412
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "target_frame": "imu_link",
+      "source_frame": "livox_frame",
+      "xyz_m": [
+        -0.011,
+        -0.02329,
+        0.04412
+      ],
+      "quaternion_xyzw": [
+        -0.0,
+        -0.0,
+        -0.0,
+        1.0
+      ]
+    },
+    {
+      "target_frame": "camera_link",
+      "source_frame": "imu_link",
+      "xyz_m": [
+        0.011,
+        0.02329,
+        0.03588
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  ]
+}

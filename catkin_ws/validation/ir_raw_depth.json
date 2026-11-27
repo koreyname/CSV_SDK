@@ -1,0 +1,25 @@
+{
+  "/camera/ir/image": {
+    "messages": 176,
+    "passed": true,
+    "width": 640,
+    "height": 480,
+    "encoding": "mono16",
+    "received_hz": 30.0,
+    "nonzero_fraction": 1.0,
+    "min": 33,
+    "max": 1022
+  },
+  "/camera/depth/image_raw": {
+    "messages": 175,
+    "passed": true,
+    "width": 640,
+    "height": 480,
+    "encoding": "16UC1",
+    "received_hz": 30.0,
+    "nonzero_fraction": 0.6515,
+    "min": 0,
+    "max": 9811
+  },
+  "passed": true
+}

@@ -1,0 +1,5 @@
+.vscode
+build
+# The checked-in ROS1 package manifest is required by a fresh catkin workspace.
+!package.xml
+__pycache__

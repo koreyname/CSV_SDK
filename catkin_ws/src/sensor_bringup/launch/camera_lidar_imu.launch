@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<launch>
+  <!-- 统一启动 Astra Pro Plus 相机、Livox MID360S 激光雷达及其内置 IMU。
+       命令：roslaunch sensor_bringup camera_lidar_imu.launch
+       注意：同时启动不代表硬件同步；当前外参为临时安装值，后续用标定值替换。 -->
+
+  <!-- 设备开关。IMU 随雷达驱动自动启用，关闭雷达也会关闭内置 IMU。 -->
+  <arg name="enable_camera" default="true" doc="启动 Astra Pro Plus 相机" />
+  <arg name="enable_lidar" default="true" doc="启动 MID360S 点云及内置 IMU" />
+
+  <!-- 相机参数：默认话题位于 /camera 下；device_id=#1 表示第一台深度设备。
+       Astra Pro Plus 的 RGB 使用独立 UVC 节点；多相机配置还需调整上游 index。 -->
+  <arg name="camera_name" default="camera" doc="相机命名空间" />
+  <arg name="camera_device_id" default="#1" doc="OpenNI 深度设备编号或序列号" />
+  <arg name="camera_ir_mode" default="69" doc="IR 模式，69 为 640x480、30Hz" />
+  <arg name="depth_registration" default="true" doc="启用相机硬件深度配准" />
+
+  <!-- 雷达配置文件包含主机 IP、雷达 IP 和 UDP 端口。
+       本机默认主机为 192.168.1.5，雷达为 192.168.1.124，迁移时按实际修改。
+       xfer_format=0：sensor_msgs/PointCloud2；1：livox_ros_driver2/CustomMsg。
+       publish_freq 仅控制点云发布频率，不控制 IMU 采样频率。 -->
+  <arg name="lidar_config" default="$(find livox_ros_driver2)/config/MID360s_config.json"
+       doc="MID360S 网络及设备配置 JSON 的完整路径" />
+  <arg name="xfer_format" default="0" doc="点云格式：0=PointCloud2，1=CustomMsg" />
+  <arg name="publish_freq" default="10.0" doc="点云发布频率，单位 Hz" />
+
+  <!-- 临时安装外参：雷达位于相机正上方 0.08 m，两个坐标系暂按同向处理。
+       发布 camera_link -> livox_frame；XYZ 为雷达原点在相机机身坐标系中的位置。
+       camera_link 的 Z 轴向上；这里不是相机的 optical_frame。
+       平移单位为米，RPY 单位为弧度；内置 IMU 的位置由另一条 TF 描述。
+       若其他节点已经发布 livox_frame 的父子关系，将此开关设为 false。 -->
+  <arg name="publish_lidar_tf" default="true" doc="发布相机机身到雷达的静态 TF" />
+  <arg name="lidar_x" default="0.0" doc="雷达相对相机的 X 平移，米" />
+  <arg name="lidar_y" default="0.0" doc="雷达相对相机的 Y 平移，米" />
+  <arg name="lidar_z" default="0.08" doc="雷达相对相机的 Z 平移，米，向上为正" />
+  <arg name="lidar_roll" default="0.0" doc="雷达相对相机的 roll，弧度" />
+  <arg name="lidar_pitch" default="0.0" doc="雷达相对相机的 pitch，弧度" />
+  <arg name="lidar_yaw" default="0.0" doc="雷达相对相机的 yaw，弧度" />
+
+  <!-- MID360S 用户手册第 21 页：IMU 坐标轴与点云坐标轴同向，
+       IMU 原点在雷达点云坐标系中的位置为 (11.0, 23.29, -44.12) mm。
+       此处以米发布 livox_frame -> imu_link，旋转为单位阵。
+       这组内部外参与上面的相机到雷达 0.08 m 是不同的安装关系。 -->
+  <arg name="publish_imu_tf" default="true" doc="发布雷达到内置 IMU 的静态 TF" />
+  <arg name="imu_frame_id" default="imu_link" doc="IMU 消息和静态 TF 使用的坐标系" />
+  <arg name="imu_x" default="0.011" doc="IMU 原点在雷达坐标系中的 X，米" />
+  <arg name="imu_y" default="0.02329" doc="IMU 原点在雷达坐标系中的 Y，米" />
+  <arg name="imu_z" default="-0.04412" doc="IMU 原点在雷达坐标系中的 Z，米" />
+
+  <group if="$(arg enable_camera)">
+    <!-- 上游 launch 未暴露 ir_mode 参数，在相机 driver 私有命名空间预设它。
+         保留本机已验证的模式 69，避免默认模式 68 导致 IR 模式不支持报错。 -->
+    <param name="$(arg camera_name)/driver/ir_mode" type="int" value="$(arg camera_ir_mode)" />
+    <include file="$(find astra_camera)/launch/astraproplus.launch">
+      <arg name="camera" value="$(arg camera_name)" />
+      <arg name="device_id" value="$(arg camera_device_id)" />
+      <arg name="depth_registration" value="$(arg depth_registration)" />
+    </include>
+  </group>
+
+  <group if="$(arg enable_lidar)">
+    <!-- ROS1 static_transform_publisher 的欧拉角参数顺序是 yaw pitch roll。
+         父坐标系随 camera_name 变化，默认 camera_link；子坐标系固定 livox_frame。
+         仅启动雷达时仍可发布此安装关系，不要求相机驱动同时运行。 -->
+    <node if="$(arg publish_lidar_tf)" pkg="tf2_ros" type="static_transform_publisher"
+          name="camera_to_livox" output="screen"
+          args="$(arg lidar_x) $(arg lidar_y) $(arg lidar_z) $(arg lidar_yaw) $(arg lidar_pitch) $(arg lidar_roll) $(arg camera_name)_link livox_frame" />
+
+    <!-- 若其他节点已经负责发布同一条 IMU TF，可关闭 publish_imu_tf。
+         IMU 消息仍保留 imu_frame_id，届时应由外部节点提供对应 TF。 -->
+    <node if="$(arg publish_imu_tf)" pkg="tf2_ros" type="static_transform_publisher"
+          name="lidar_to_imu" output="screen"
+          args="$(arg imu_x) $(arg imu_y) $(arg imu_z) 0 0 0 livox_frame $(arg imu_frame_id)" />
+
+    <!-- Livox ROS1 驱动读取普通 NodeHandle 下的参数，不能放进 node 私有空间。
+         multi_topic=0：单台雷达统一发布 /livox/lidar 和 /livox/imu。
+         data_src=0：实时设备；output_data_type=0：发布 ROS 消息。
+         点云使用雷达原点 livox_frame，IMU 使用感应芯片原点 imu_link。
+         imu_frame_id 参数需要使用本工作区重新编译后的驱动。 -->
+    <param name="user_config_path" type="str" value="$(arg lidar_config)" />
+    <param name="xfer_format" type="int" value="$(arg xfer_format)" />
+    <param name="multi_topic" type="int" value="0" />
+    <param name="data_src" type="int" value="0" />
+    <param name="publish_freq" type="double" value="$(arg publish_freq)" />
+    <param name="output_data_type" type="int" value="0" />
+    <param name="frame_id" type="str" value="livox_frame" />
+    <param name="imu_frame_id" type="str" value="$(arg imu_frame_id)" />
+
+    <!-- 以下是驱动内部的写包选项，不是数据发布开关。
+         不自动录包；需要录制时在另一个终端执行 README 中的 rosbag 命令。 -->
+    <param name="enable_lidar_bag" type="bool" value="false" />
+    <param name="enable_imu_bag" type="bool" value="false" />
+
+    <!-- 一个驱动节点同时接收点云和 IMU；无需另外启动 IMU 节点。
+         启动前先停止其他 Livox 驱动或 Viewer，避免设备和端口冲突。
+         雷达节点退出时结束本次 launch，便于发现设备启动失败。 -->
+    <node pkg="livox_ros_driver2" type="livox_ros_driver2_node"
+          name="livox_lidar_publisher2" output="screen" required="true" />
+  </group>
+</launch>

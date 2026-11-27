@@ -1,0 +1,8 @@
+MID-360S Viewer and ROS integration plan (2026-11-27)
+Goal: both Viewer and ROS1 Noetic driver run from ROS_SDK with verified live data.
+Layout: preserve ros_astra_camera; add livox_ros_driver2 beside it and symlink it into existing catkin_ws/src. Put standalone SDK, Viewer, configuration, tools and logs under MID360S.
+1. Copy supplied SDK/ROS/Viewer sources into ROS_SDK; do not depend on old MID-360S directory at runtime. Preserve camera source hashes.
+2. Build local SDK and existing catkin workspace with both camera and lidar packages. Use matching supplied SDK1.3.0/driver1.2.5. Preserve livox_frame and do not reintroduce cancelled TF changes.
+3. Add foreground ROS/Viewer launchers with shared managed process state, idempotent starts, status/stop, and clean mode switching. Stop only processes belonging to the managed session. Keep old entrypoints forwarding to the new location.
+4. Diagnose Viewer modal freeze, apply verified local compatibility fix, and confirm visible live cloud with responsive UI. Do not consider process survival alone a pass.
+5. Verify ROS PointCloud2~10Hz and IMU~200Hz, mode switch in both directions, clean shutdown/port release, camera package discovery, and refreshed shell/desktop paths. Document exact commands.

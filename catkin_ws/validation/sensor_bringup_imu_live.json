@@ -1,0 +1,51 @@
+{
+  "date_local": "2026-11-27",
+  "launch": "sensor_bringup camera_lidar_imu.launch",
+  "subscription_seconds": 15,
+  "topics": {
+    "/camera/rgb/image_raw": {
+      "count": 420,
+      "frame_id": "camera_rgb_optical_frame",
+      "last_stamp": 1795764764.788117,
+      "received_hz": 30.03
+    },
+    "/camera/depth/image_raw": {
+      "count": 446,
+      "frame_id": "camera_rgb_optical_frame",
+      "last_stamp": 1795764764.743534,
+      "received_hz": 30.0
+    },
+    "/livox/lidar": {
+      "count": 121,
+      "frame_id": "livox_frame",
+      "last_stamp": 1795764764.6199393,
+      "received_hz": 10.0
+    },
+    "/livox/imu": {
+      "count": 2420,
+      "frame_id": "imu_link",
+      "last_stamp": 1795764764.8026352,
+      "received_hz": 200.01
+    }
+  },
+  "transforms": [
+    {
+      "target_frame": "livox_frame",
+      "source_frame": "imu_link",
+      "xyz_m": [
+        0.011,
+        0.02329,
+        -0.04412
+      ]
+    },
+    {
+      "target_frame": "camera_link",
+      "source_frame": "imu_link",
+      "xyz_m": [
+        0.011,
+        0.02329,
+        0.03588
+      ]
+    }
+  ]
+}
