@@ -21,6 +21,7 @@ catkin_ws/validation/*
 !catkin_ws/validation/*.json
 
 **/.git/
+**/tests
 **/.vscode/
 **/.idea/
 **/__pycache__/

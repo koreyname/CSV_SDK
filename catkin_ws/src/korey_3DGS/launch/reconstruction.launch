@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Project: korey_3DGS | Author: korey | Created: 2026-11-30 | Version: 1.0.0
+     Description: 统一入口，由 Python ROSLaunch API 解析 YAML 后启动完整链路。 -->
+<launch>
+  <arg name="config_file" default="$(find korey_3dgs)/config/system.yaml" />
+  <node pkg="korey_3dgs" type="start_reconstruction.py" name="korey_reconstruction" required="true" output="screen">
+    <param name="config_file" value="$(arg config_file)" />
+  </node>
+</launch>

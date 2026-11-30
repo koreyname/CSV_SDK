@@ -205,7 +205,7 @@ source /home/korey/my_work/ROS_SDK/catkin_ws/devel/setup.bash
 | `camera_ir_mode` | `69` | 当前相机支持的 IR 模式：640×480、30 Hz |
 | `depth_registration` | `true` | 相机硬件深度配准 |
 | `lidar_config` | 驱动包内 `config/MID360s_config.json` | 雷达网络与设备配置文件的完整路径 |
-| `xfer_format` | `0` | `0` 为标准 `PointCloud2`，`1` 为 Livox `CustomMsg` |
+| `xfer_format` | `1` | `0` 为标准 `PointCloud2`；`1` 为 Livox `CustomMsg`，同时为 RViz 转换发布 `/livox/lidar_points` |
 | `publish_freq` | `10.0` | 雷达点云发布频率，单位 Hz；不改变 IMU 频率 |
 | `publish_lidar_tf` | `true` | 发布 `camera_link → livox_frame` 的静态安装关系；随 `enable_lidar` 关闭 |
 | `lidar_x`、`lidar_y`、`lidar_z` | `0.0`、`0.0`、`0.08` | 雷达原点相对相机机身坐标系的位置，单位米；Z 向上为正 |
@@ -215,11 +215,14 @@ source /home/korey/my_work/ROS_SDK/catkin_ws/devel/setup.bash
 | `imu_x`、`imu_y`、`imu_z` | `0.011`、`0.02329`、`-0.04412` | IMU 原点在雷达点云坐标系中的位置，单位米；方向与雷达同向 |
 
 ```bash
-# 相机 + 雷达点云 + IMU，默认输出标准 PointCloud2。
+# 相机 + 雷达点云 + IMU，默认输出 CustomMsg，并额外为 RViz 发布 PointCloud2。
 roslaunch sensor_bringup camera_lidar_imu.launch
 
 # 接入需要 Livox CustomMsg 的下游算法时，切换点云格式。
 roslaunch sensor_bringup camera_lidar_imu.launch xfer_format:=1 publish_freq:=20.0
+
+# 直接输出标准 PointCloud2，不启动转换节点。
+roslaunch sensor_bringup camera_lidar_imu.launch xfer_format:=0
 
 # 使用自定义 JSON；将路径替换为实际存在的文件。
 roslaunch sensor_bringup camera_lidar_imu.launch lidar_config:=/absolute/path/MID360s_config.json
@@ -244,7 +247,7 @@ roslaunch sensor_bringup camera_lidar_imu.launch publish_imu_tf:=false
 
 ## 5. 主要话题与验证
 
-默认 `camera_name:=camera`、`xfer_format:=0` 时：
+默认 `camera_name:=camera`、`xfer_format:=1` 时：
 
 | 话题 | 消息类型 | 内容 |
 | --- | --- | --- |
@@ -253,7 +256,8 @@ roslaunch sensor_bringup camera_lidar_imu.launch publish_imu_tf:=false
 | `/camera/depth/image_raw` | `sensor_msgs/Image` | 16 位整数深度，当前相机配置下单位毫米 |
 | `/camera/depth_registered/image_raw` | `sensor_msgs/Image` | 浮点深度，当前驱动下单位米 |
 | `/camera/depth_registered/points` | `sensor_msgs/PointCloud2` | 相机生成的有色点云 |
-| `/livox/lidar` | `sensor_msgs/PointCloud2` | 雷达点云；`xfer_format:=1` 时变为 `livox_ros_driver2/CustomMsg` |
+| `/livox/lidar` | `livox_ros_driver2/CustomMsg` | 原始雷达点云，供算法使用；`xfer_format:=0` 时为 `sensor_msgs/PointCloud2` |
+| `/livox/lidar_points` | `sensor_msgs/PointCloud2` | 仅 `xfer_format:=1` 时由转换节点提供，供 RViz 显示 |
 | `/livox/imu` | `sensor_msgs/Imu` | 雷达内置 IMU 的角速度和加速度原始数据，默认 `frame_id=imu_link` |
 
 保持 launch 运行，在另一个已加载环境的终端执行：
@@ -298,7 +302,9 @@ rqt_image_view
 rviz
 ```
 
-在图像工具中选择 `/camera/rgb/image_raw`。RViz 同时查看相机和雷达时，将 **Global Options → Fixed Frame** 设为 `camera_link`，添加 **TF** 显示坐标轴，再添加两项 **PointCloud2**，分别选择 `/livox/lidar` 和 `/camera/depth_registered/points`。也可以把 Fixed Frame 设为 `livox_frame`，同一 TF 树中的相机点云会通过静态变换显示。
+在图像工具中选择 `/camera/rgb/image_raw`。RViz 同时查看相机和雷达时，将 **Global Options → Fixed Frame** 设为 `camera_link`，添加 **TF** 显示坐标轴，再添加两项 **PointCloud2**：雷达在 `xfer_format:=1` 时选择 `/livox/lidar_points`，在 `xfer_format:=0` 时选择 `/livox/lidar`；相机选择 `/camera/depth_registered/points`。也可以把 Fixed Frame 设为 `livox_frame`，同一 TF 树中的相机点云会通过静态变换显示。
+
+转换节点保留 header、XYZ，将 reflectivity 转成 FLOAT32 intensity，不改变原始 `/livox/lidar`。原始逐点 offset_time、tag、line 仍在 CustomMsg 中；转换话题用于显示，不作为需要这些字段的算法输入。输出无人订阅时跳过转换；格式 `0` 或 `enable_lidar:=false` 时不启动转换节点。`mid360s.launch` 及其随 launch 打开的 RViz 同样按格式自动选择话题。
 
 ## 6. 坐标系与同步
 

@@ -1,0 +1,12 @@
+# Project: korey_3DGS | Author: korey | Created: 2026-11-30 | Version: 1.0.0
+# Description: 大物体模式；平衡密度和计算资源，距离范围需按相机实际能力调整。
+rtabmap:
+  core:
+    Rtabmap/DetectionRate: 5.0 # Hz
+    RGBD/LinearUpdate: 0.05   # m
+    RGBD/AngularUpdate: 0.03  # rad
+    Mem/ImagePreDecimation: 1
+    Mem/ImagePostDecimation: 1
+    Grid/DepthDecimation: 2
+    Grid/CellSize: 0.01       # m
+  export: {voxel: 0.005, decimation: 1} # m / 倍率

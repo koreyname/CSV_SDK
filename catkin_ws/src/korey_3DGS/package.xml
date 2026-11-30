@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Project: korey_3DGS | Author: korey | Created: 2026-11-30 | Version: 1.0.0
+     Description: ROS Noetic 多传感器集成功能包清单。邮箱读取本机 git config。 -->
+<package format="2">
+  <name>korey_3dgs</name>
+  <version>1.0.0</version>
+  <description>Multi-sensor fusion localization and dense 3D reconstruction system.</description>
+  <maintainer email="tyz848990@163.com">korey</maintainer>
+  <author>korey</author>
+  <license>MIT</license>
+  <buildtool_depend>catkin</buildtool_depend>
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>roslaunch</exec_depend>
+  <exec_depend>roslib</exec_depend>
+  <exec_depend>rosnode</exec_depend>
+  <exec_depend>rosbag</exec_depend>
+  <exec_depend>rostopic</exec_depend>
+  <exec_depend>tf</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>tf2_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>message_filters</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>python3-rospkg</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>astra_camera</exec_depend>
+  <exec_depend>livox_ros_driver2</exec_depend>
+  <exec_depend>rgbd_launch</exec_depend>
+  <exec_depend>nodelet</exec_depend>
+  <exec_depend>rviz</exec_depend>
+  <exec_depend>rtabmap_slam</exec_depend>
+  <exec_depend>rtabmap_viz</exec_depend>
+  <exec_depend>rtabmap_msgs</exec_depend>
+  <!-- fast_lio/lio_sam 是二选一的独立 overlay 可执行依赖，启动前按所选后端检查。 -->
+  <export />
+</package>

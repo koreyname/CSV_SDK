@@ -1,0 +1,21 @@
+# Project: korey_3DGS | Author: korey | Created: 2026-11-30 | Version: 1.0.0
+# Description: 加载本地已运行 mid360s.yaml 后覆盖启动层参数；不覆盖原文件。
+source: $(work)/FAST_LIO_WS/src/FAST_LIO/config/mid360s.yaml
+package_path: $(work)/FAST_LIO_WS/src/FAST_LIO
+prefix_path: $(work)/FAST_LIO_WS/devel
+interface:
+  odom_frame: camera_init        # 源码固定；body 为 IMU 原点/坐标轴
+  pose_frame: body    #这里就是我们理解的，源码发布的odom
+  odometry_topic: /Odometry
+  path_topic: /path
+  map_topic: /cloud_registered  # 连续世界系扫描，RViz 累积显示；FAST-LIO 此版不发布完整 map
+  scan_topic: /cloud_registered_body # 已去畸变 IMU 系点云
+parameters:
+  feature_extract_enable: false
+  point_filter_num: 3           # 每 N 点保留一个，沿用已验证 launch
+  max_iteration: 3
+  filter_size_surf: 0.5         # m，定位用体素，沿用已有数值
+  filter_size_map: 0.5          # m，定位地图体素，RGB-D 细节另由重建配置控制
+  cube_side_length: 1000.0     # m
+  runtime_pos_log_enable: false
+  pcd_save: {pcd_save_en: false} # 避免第三方自动写全量 PCD；使用本项目导出

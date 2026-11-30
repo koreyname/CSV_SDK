@@ -1,5 +1,5 @@
 <launch>
-  <arg name="xfer_format" default="0"/>
+  <arg name="xfer_format" default="1"/>
   <arg name="publish_freq" default="10.0"/>
   <arg name="msg_frame_id" default="livox_frame"/>
   <arg name="rviz_enable" default="false"/>

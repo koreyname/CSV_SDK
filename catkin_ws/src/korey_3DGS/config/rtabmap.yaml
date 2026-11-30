@@ -1,0 +1,76 @@
+# Project: korey_3DGS | Author: korey | Created: 2026-11-30 | Version: 1.0.0
+# Description: RTAB-Map 0.21.13 话题映射及四类参数，来自本机接口核查。
+# 原始相机 RGB/Depth/CameraInfo 的唯一配置入口为 sensors.yaml/topics。
+# 下列是本包同步器输出、RTAB-Map 实际订阅的话题；它们映射为 remap，不是节点参数。
+topics:
+  rgbd_image: /korey_3dgs/rgbd       # RGBDImage；同步器发布，建图节点和可视化节点订阅
+  scan_cloud: /korey_3dgs/scan_at_rgb # PointCloud2；use_lidar_cloud=true 时为 RGB 时刻对齐点云
+ros:                           # /rtabmap/rtabmap 私有 ROS 参数，类型保持 bool/int/double
+  subscribe_depth: false       # 原始图像由本包同步器订阅，记录确切 RGB/Depth 配对
+  subscribe_rgb: false
+  subscribe_stereo: false
+  subscribe_rgbd: true
+  subscribe_odom_info: false
+  approx_sync: true
+  approx_sync_max_interval: 0.05 # 秒，限制 RGB/Depth/Info 最大同步间隔
+  topic_queue_size: 30
+  sync_queue_size: 60
+  wait_for_transform: true
+  wait_for_transform_duration: 0.3 # 秒；FAST-LIO 10Hz，允许等待下一次定位用于插值
+  odom_tf_linear_variance: 0.001  # m²，TF 无协方差，配置合理常量而非伪造转换
+  odom_tf_angular_variance: 0.001 # rad²
+core:                          # RTAB-Map 核心参数最终统一转换为字符串
+  Rtabmap/DetectionRate: 5.0    # Hz，输入图像抽样上限
+  Rtabmap/LoopThr: 0.11        # 回环后验概率阈值；开关关闭时运行层强制为 1.0
+  RGBD/Enabled: true
+  RGBD/LinearUpdate: 0.01      # m，关键帧最小平移
+  RGBD/AngularUpdate: 0.02     # rad，关键帧最小旋转
+  RGBD/NeighborLinkRefining: false
+  RGBD/ProximityBySpace: false
+  RGBD/ProximityByTime: false
+  RGBD/OptimizeFromGraphEnd: false
+  Reg/Force3DoF: false         # 保留 6DoF
+  Reg/Strategy: 0              # 0=视觉回环验证，1=ICP，2=VisICP；并非里程计
+  Mem/ImagePreDecimation: 1    # 倍率，1保留原分辨率
+  Mem/ImagePostDecimation: 1   # 数据库 RGB/Depth 保存倍率
+  Mem/SaveDepth16Format: false # 保存浮点深度原精度
+  Mem/DepthCompressionFormat: .png # 本地版本 .rvl 仅支持16位，浮点深度使用PNG无损压缩
+  Mem/BinDataKept: true
+  Mem/NotLinkedNodesKept: true
+  Mem/RehearsalSimilarity: 1.0 # 禁止相似图像合并吞掉外部定位关键帧
+  Mem/STMSize: 30
+  Kp/MaxFeatures: 500
+  Optimizer/Strategy: 1        # 本机 g2o，可选 0=TORO/2=GTSAM/3=Ceres，须有依赖
+  Optimizer/Iterations: 20     # 关闭全局优化时运行层强制为 0
+  Grid/Sensor: 1              # RGB-D；可选雷达融合时运行层改为 2
+  Grid/3D: true
+  Grid/DepthDecimation: 1     # 在线局部 RGB-D 点云采样倍率
+  Grid/RangeMin: 0.3          # m，按相机有效距离调节，不代表精度
+  Grid/RangeMax: 3.0          # m，0为无限；室内建议按实际相机测距上限
+  Grid/CellSize: 0.005        # m，在线地图体素，与离线导出分开
+  Grid/NormalsSegmentation: false
+  Grid/MinClusterSize: 0
+  Grid/MaxObstacleHeight: 0.0 # m，0不限制
+  Grid/MaxGroundHeight: 0.0
+  Grid/NoiseFilteringRadius: 0.0 # m，0关闭
+  Grid/NoiseFilteringMinNeighbors: 5
+  Icp/VoxelSize: 0.02         # m，仅启用 ICP 回环配准时用
+  Icp/MaxCorrespondenceDistance: 0.1 # m
+  Icp/Iterations: 30
+online:                       # MapsManager ROS 参数，发布 /rtabmap/cloud_map
+  cloud_output_voxelized: true
+  cloud_subtract_filtering: false
+  cloud_subtract_filtering_min_neighbors: 2
+  map_filter_radius: 0.0      # m，0保留全部关键帧用于显示
+  map_filter_angle: 30.0      # deg
+  map_always_update: true
+  latch: true
+export:                       # 仅 scripts/export_cloud.py -> rtabmap-export，绝不传给建图节点
+  min_range: 0.6              # m
+  max_range: 8.0              # m
+  decimation: 1
+  voxel: 0.002                # m；2mm采样间距不等于相机2mm精度
+  noise_radius: 0.0           # m
+  noise_k: 5
+  optimization: 2             # 2=数据库已优化位姿；无保存位姿时官方工具可能重新优化
+  images: true               # 保存的是数据库关键帧；完整原始流仍需录 bag

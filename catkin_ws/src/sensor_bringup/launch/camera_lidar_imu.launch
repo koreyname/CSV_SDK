@@ -30,12 +30,12 @@
        平移单位为米，RPY 单位为弧度；内置 IMU 的位置由另一条 TF 描述。
        若其他节点已经发布 livox_frame 的父子关系，将此开关设为 false。 -->
   <arg name="publish_lidar_tf" default="true" doc="发布相机机身到雷达的静态 TF" />
-  <arg name="lidar_x" default="0.0" doc="雷达相对相机的 X 平移，米" />
-  <arg name="lidar_y" default="0.0" doc="雷达相对相机的 Y 平移，米" />
-  <arg name="lidar_z" default="0.08" doc="雷达相对相机的 Z 平移，米，向上为正" />
-  <arg name="lidar_roll" default="0.0" doc="雷达相对相机的 roll，弧度" />
-  <arg name="lidar_pitch" default="0.0" doc="雷达相对相机的 pitch，弧度" />
-  <arg name="lidar_yaw" default="0.0" doc="雷达相对相机的 yaw，弧度" />
+  <arg name="lidar_x" default="-0.02539429" doc="雷达相对相机的 X 平移，米" />
+  <arg name="lidar_y" default="0.0768477" doc="雷达相对相机的 Y 平移，米" />
+  <arg name="lidar_z" default="0.07283270" doc="雷达相对相机的 Z 平移，米，向上为正" />
+  <arg name="lidar_roll" default="0.00861617" doc="雷达相对相机的 roll，弧度" />
+  <arg name="lidar_pitch" default="-0.02941703" doc="雷达相对相机的 pitch，弧度" />
+  <arg name="lidar_yaw" default="-0.02372037" doc="雷达相对相机的 yaw，弧度" />
 
   <!-- MID360S 用户手册第 21 页：IMU 坐标轴与点云坐标轴同向，
        IMU 原点在雷达点云坐标系中的位置为 (11.0, 23.29, -44.12) mm。
@@ -96,5 +96,11 @@
          雷达节点退出时结束本次 launch，便于发现设备启动失败。 -->
     <node pkg="livox_ros_driver2" type="livox_ros_driver2_node"
           name="livox_lidar_publisher2" output="screen" required="true" />
+
+    <!-- CustomMsg 保留给算法，额外提供 RViz 的 XYZI PointCloud2。
+         xfer_format=0 时不启动转换，直接显示原来的 /livox/lidar。 -->
+    <include file="$(find livox_ros_driver2)/launch_ROS1/custom_to_pointcloud2.launch">
+      <arg name="xfer_format" value="$(arg xfer_format)" />
+    </include>
   </group>
 </launch>

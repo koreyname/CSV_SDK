@@ -179,7 +179,22 @@ if(ROS_EDITION STREQUAL "ROS1")
   # Install
   #---------------------------------------------------------------------------------------
 
-  install(TARGETS ${PROJECT_NAME}_node
+  # Optional RViz output for CustomMsg mode; the driver keeps its original topic.
+  add_executable(livox_custom_to_pointcloud2 src/custom_msg_to_pointcloud2_node.cpp)
+  target_include_directories(livox_custom_to_pointcloud2 PRIVATE ${catkin_INCLUDE_DIRS})
+  add_dependencies(livox_custom_to_pointcloud2 ${PROJECT_NAME}_generate_messages_cpp)
+  target_link_libraries(livox_custom_to_pointcloud2 ${catkin_LIBRARIES})
+
+  if(CATKIN_ENABLE_TESTING)
+    catkin_add_gtest(test_custom_msg_to_pointcloud2 test/test_custom_msg_to_pointcloud2.cpp)
+    if(TARGET test_custom_msg_to_pointcloud2)
+      target_include_directories(test_custom_msg_to_pointcloud2 PRIVATE src ${catkin_INCLUDE_DIRS})
+      add_dependencies(test_custom_msg_to_pointcloud2 ${PROJECT_NAME}_generate_messages_cpp)
+      target_link_libraries(test_custom_msg_to_pointcloud2 ${catkin_LIBRARIES})
+    endif()
+  endif()
+
+  install(TARGETS ${PROJECT_NAME}_node livox_custom_to_pointcloud2
     ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
     LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
     RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}

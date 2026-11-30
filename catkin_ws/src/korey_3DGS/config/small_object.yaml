@@ -1,0 +1,12 @@
+# Project: korey_3DGS | Author: korey | Created: 2026-11-30 | Version: 1.0.0
+# Description: 小物体模式；高关键帧密度/原分辨率，数值为初始测试值。
+rtabmap:
+  core:
+    Rtabmap/DetectionRate: 5.0 # Hz
+    RGBD/LinearUpdate: 0.01   # m
+    RGBD/AngularUpdate: 0.02  # rad
+    Mem/ImagePreDecimation: 1
+    Mem/ImagePostDecimation: 1
+    Grid/DepthDecimation: 1
+    Grid/CellSize: 0.005      # m，在线显示体素
+  export: {voxel: 0.002, decimation: 1} # m / 倍率，离线高分辨率

@@ -1,0 +1,7 @@
+<launch>
+  <arg name="xfer_format" default="1" />
+  <!-- PointCloud2 input needs no converter; keep the original topic untouched. -->
+  <node if="$(eval int(arg('xfer_format')) == 1)"
+        pkg="livox_ros_driver2" type="livox_custom_to_pointcloud2"
+        name="livox_custom_to_pointcloud2" output="screen" />
+</launch>

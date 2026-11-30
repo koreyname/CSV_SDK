@@ -72,7 +72,16 @@ rostopic echo -n 1 /livox/imu/header/frame_id
 | `camera_link → livox_frame` | `(0, 0, 0.08)` | 当前安装临时值：雷达在相机正上方 8 cm |
 | `livox_frame → imu_link` | `(0.011, 0.02329, -0.04412)` | MID360S 用户手册的内置 IMU 位置 |
 
-点云消息使用 `livox_frame`，IMU 消息使用 `imu_link`。相机到雷达的临时外参需按新机器的实际安装或标定结果调整。RViz 将 Fixed Frame 设为 `camera_link`，添加 TF 和 PointCloud2；雷达点云话题为 `/livox/lidar`。
+点云消息使用 `livox_frame`，IMU 消息使用 `imu_link`。相机到雷达的临时外参需按新机器的实际安装或标定结果调整。RViz 将 Fixed Frame 设为 `camera_link`，添加 TF 和 PointCloud2；按以下格式选择雷达点云话题：
+
+| 启动参数 | `/livox/lidar` 类型 | RViz 的 PointCloud2 话题 | 转换节点 |
+| --- | --- | --- | --- |
+| `xfer_format:=1`（当前默认） | `livox_ros_driver2/CustomMsg` | `/livox/lidar_points` | 自动启动 |
+| `xfer_format:=0` | `sensor_msgs/PointCloud2` | `/livox/lidar` | 不启动 |
+
+例如 `./start_sensors.sh xfer_format:=1` 可同时供算法读取原始 CustomMsg、供 RViz 查看标准点云。转换输出保留原消息的时间戳、坐标系和 XYZ，将 reflectivity 转为 intensity；逐点时间、tag、line 等信息仍在原 CustomMsg 中。没有 RViz 等输出订阅者时跳过逐帧转换。关闭雷达时也不启动转换节点。
+
+`roslaunch livox_ros_driver2 mid360s.launch xfer_format:=1 rviz_enable:=true` 同样支持转换，并让随 launch 启动的 RViz 自动订阅对应话题。手动打开 RViz 时需根据上表选话题。更新源码后的首次使用需重新执行 `./scripts/setup.sh --jobs 4` 构建新增节点。
 
 更多参数、单位、同步说明及故障排查见 [联合启动 README](catkin_ws/README.md)。其中历史测试记录中的绝对路径只描述原测试主机；迁移操作以本根 README 和初始化脚本为准。
 

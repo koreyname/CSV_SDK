@@ -9,6 +9,7 @@
 	<arg name="publish_freq" default="10.0"/>
 	<arg name="output_type" default="0"/>
 	<arg name="rviz_enable" default="true"/>
+	<arg name="rviz_lidar_topic" default="$(eval '/livox/lidar_points' if int(arg('xfer_format')) == 1 else '/livox/lidar')"/>
 	<arg name="rosbag_enable" default="false"/>
 	<arg name="cmdline_arg" default="$(arg bd_list)"/>
 	<arg name="msg_frame_id" default="livox_frame"/>
@@ -32,9 +33,15 @@
 	      type="livox_ros_driver2_node" required="true"
 	      output="screen" args="$(arg cmdline_arg)"/>
 
+	<include file="$(find livox_ros_driver2)/launch_ROS1/custom_to_pointcloud2.launch">
+		<arg name="xfer_format" value="$(arg xfer_format)"/>
+	</include>
+
 	<group if="$(arg rviz_enable)">
 		<node name="livox_rviz" pkg="rviz" type="rviz" respawn="true"
-				args="-d $(find livox_ros_driver2)/config/display_point_cloud_ROS1.rviz"/>
+				args="-d $(find livox_ros_driver2)/config/display_point_cloud_ROS1.rviz">
+			<remap from="/livox/lidar" to="$(arg rviz_lidar_topic)"/>
+		</node>
     </group>
 
 	<group if="$(arg rosbag_enable)">

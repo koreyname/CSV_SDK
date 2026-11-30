@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Project: korey_3DGS | Author: korey | Created: 2026-11-30 | Version: 1.0.0
+     Description: 复用本地 FAST-LIO2 可执行文件，参数由统一解析器加载，不重载上游 YAML。 -->
+<launch>
+  <node pkg="fast_lio" type="fastlio_mapping" name="laserMapping" output="screen" required="true" />
+</launch>
