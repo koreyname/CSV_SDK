@@ -101,13 +101,13 @@ Bag 模式选择包含以下五类数据的 `.bag` 文件；Live 模式要求设
 | --- | --- | --- |
 | LiDAR 点云 | `/livox/lidar` | `livox_ros_driver2/CustomMsg` |
 | IMU | `/livox/imu` | `sensor_msgs/Imu` |
-| RGB 图像 | `/camera/rgb/image_rect_color` | `sensor_msgs/Image` |
-| 已配准深度 | `/camera/depth_registered/hw_registered/image_rect_raw` | `sensor_msgs/Image` |
+| RGB 图像 | `/camera/rgb/image_raw` | `sensor_msgs/Image` |
+| 已配准深度 | `/camera/depth/image_raw` | `sensor_msgs/Image`，标定 bag 中为 `16UC1` 毫米 |
 | RGB 相机内参 | `/camera/rgb/camera_info` | `sensor_msgs/CameraInfo` |
 
 两个内置定位后端均使用 Livox **CustomMsg**；普通 `PointCloud2` 不能直接替代。只有 RGB、CameraInfo 或已有 Odometry，缺少原始 LiDAR、IMU、深度的 Bag 无法完成本软件的重建流程。
 
-深度须与 RGB 对应到一致的投影几何。默认话题在已有数据中为 `32FC1` 米制深度；不能仅根据 `image_raw` 名称判断数据单位或是否配准。相机内参以 Bag 中的 CameraInfo 为准。
+深度须与 RGB 对应到一致的投影几何，并保持 `depth_registration=true`。默认话题已与 FAST-Calib 录包一致：原始 RGB 和 `16UC1` 毫米深度；不能仅根据 `image_raw` 名称判断数据单位或是否配准。相机内参以 Bag 中的 CameraInfo 为准。标定用的五份 bag 未录制 IMU，不能直接作为完整重建输入。
 
 ## 开始一次重建
 
@@ -157,8 +157,8 @@ Bag 模式选择包含以下五类数据的 `.bag` 文件；Live 模式要求设
 topics:
   lidar: /livox/lidar
   imu: /livox/imu
-  rgb: /camera/rgb/image_rect_color
-  depth: /camera/depth_registered/hw_registered/image_rect_raw
+  rgb: /camera/rgb/image_raw
+  depth: /camera/depth/image_raw
   camera_info: /camera/rgb/camera_info
 ```
 
