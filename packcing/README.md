@@ -2,25 +2,60 @@
   <img src="assets/korey-3dgs.svg" alt="korey · 3DGS：立体 K、点云与高斯椭圆" width="176" height="176">
   <h1>korey_3DGS</h1>
   <p><strong>多传感器融合定位 · 彩色稠密三维重建</strong></p>
-  <p>Offline Multi-Sensor 3D Reconstruction</p>
+  <p>Live / Bag Multi-Sensor 3D Reconstruction</p>
   <p>FAST-LIO2 / LIO-SAM · RTAB-Map · PyQt5 + RViz</p>
-  <p><a href="packages/korey-3dgs_1.0.0_amd64.deb">下载 v1.0.0 安装包</a> · <a href="#安装与启动">安装与启动</a> · <a href="#开始一次重建">开始重建</a> · <a href="#配置步骤">配置步骤</a></p>
+  <p><a href="./korey-3dgs_1.0.1_amd64.deb">下载 v1.0.1 安装包</a> · <a href="#安装与启动">安装与启动</a> · <a href="#开始一次重建">开始重建</a> · <a href="#配置步骤">配置步骤</a></p>
 </div>
 
 ---
 
-korey_3DGS 是面向 **ROS Bag 离线数据**的桌面三维重建软件。通过 LiDAR 与 IMU 完成定位，结合 RGB、配准深度和相机内参生成彩色稠密点云，可保存数据库、导出地图与轨迹，并在内嵌 RViz 中查看重建过程和最终结果。
+korey_3DGS 是支持 **Live 实时输入 / ROS Bag 离线回放**的桌面三维重建软件。通过 LiDAR 与 IMU 完成定位，结合 RGB、配准深度和相机内参生成彩色稠密点云，可保存数据库、导出地图与轨迹，并在内嵌 RViz 中查看重建过程和最终结果。
+
+**当前版本 1.0.1 支持 Live / Bag。源码已独立到 `/home/korey/my_work/korey_3DGS`；DEB、README、源码归档和校验文件统一输出到 `./`。**
 
 | 项目 | 说明 |
 | --- | --- |
-| 当前版本 | **1.0.0** · 作者：korey |
+| 当前版本 | **1.0.1** · 作者：korey |
 | 运行平台 | **Ubuntu 20.04 · amd64 / x86_64 · ROS Noetic** |
 | 定位后端 | FAST-LIO2、LIO-SAM，可在界面中切换 |
 | 数据组合 | Livox MID360S LiDAR / IMU + Astra Pro Plus RGB-D |
 | 重建场景 | 小物体、大物体、室内环境 |
-| 发布包目录 | [`packages/`](packages/) |
+| 发布包目录 | [`ROS_SDK/packcing`](./) |
 
-当前版本提供离线重建和后续 3DGS 所需的数据导出接口；桌面界面不提供设备采集、录包或高斯训练功能。
+当前源码提供实时/离线重建和后续 3DGS 所需的数据导出接口；Live 可接入已运行设备，或调用现有 Astra / Livox 驱动启动设备。桌面界面不提供录包或高斯训练功能。
+
+## 源码版 Live / Bag 建图
+
+在本机开发环境直接启动，无需安装 DEB：
+
+```bash
+/home/korey/my_work/korey_3DGS/scripts/korey-3dgs
+```
+
+在主界面“输入模式”选择 **Live · 实时建图** 或 **Bag · 离线回放**。
+
+- **设备已经启动**：Live 的“设备来源”选择“接入已运行的设备”，源 ROS Master 默认使用启动软件前的环境值，未设置时为 `http://localhost:11311`。等五类消息及相机内部 TF 检查通过后，选择输出、后端和场景，再点击“开始建图”。完成采集后点击“停止并保存”，等待数据库关闭、导出和验收。
+- **需要软件启动设备**：选择“由 GUI 启动设备”，先核对高级配置中的 Astra 设备选择、Livox 网络 JSON 和安装外参，并关闭占用同一设备的其它采集进程。设备在本次任务的建图环境内启动，停止任务后关闭。
+- **使用 Bag**：选择 Bag 文件；保留倍率、起点、时长、暂停和继续。回放结束后等待保存和导出。
+
+Live 默认接入已有设备，停止建图不会关闭外部设备进程。Live 使用墙钟和实时运行时长，无需选择 Bag，暂停/继续只用于 Bag。两种输入共用原有建图与导出选项，运行中不能切换输入模式。
+
+软件始终使用独立的建图 ROS Master。接入已有设备时，仅转发指定的原始传感器数据及相机内部静态 TF，保留消息时间戳；源 Master 的 `/clock`、定位 TF 和安装外参不会引入。设备启动、数据类型、时间同步或 TF 检查失败会在界面显示具体原因，可点击“重新检查实时输入”。
+
+## 独立源码与构建发布
+
+源码仓库位于 `/home/korey/my_work/korey_3DGS`。原 Catkin 位置保留兼容软链接，已有 `rosrun` / `roslaunch` 入口可继续使用。源码、GUI、脚本、配置、测试和文档均纳入本仓库；构建缓存、地图、录包和安装包不纳入源码 Git。
+
+开发运行仍复用相邻的 `ROS_SDK/catkin_ws`、`FAST_LIO_WS` 和 `LIO_SAM_WS` 依赖；目录独立不代表这些第三方依赖已全部内嵌。非默认布局可设置 `KOREY_WORK_ROOT`（依赖工作区所在目录）和 `KOREY_ROS_WORKSPACE`（ROS 依赖工作空间）。
+
+```bash
+cd /home/korey/my_work/korey_3DGS
+bash packaging/build_deb.sh
+```
+
+打包版本从 `package.xml` 读取，默认构建缓存为 `build/release-<版本>/`。完成后自动在 `./` 生成 DEB、对应源码归档、README、图标、依赖清单和 `SHA256SUMS`，并保留其它版本的包。可以用 `KOREY_OUTPUT_DIR=/其它发布目录 bash packaging/build_deb.sh` 改变输出位置。
+
+当前 DEB 包含 Bag 和接入已有设备的 Live 所需集成组件；采集驱动仍需在设备端准备。GUI 启动设备需要本机可用的 Astra 和 Livox 驱动。
 
 ## 安装与启动
 
@@ -32,19 +67,20 @@ korey_3DGS 是面向 **ROS Bag 离线数据**的桌面三维重建软件。通�
 
 ### 2. 安装 DEB
 
-在本 README 所在目录打开终端，执行：
+在发布目录打开终端，执行：
 
 ```bash
+# 在本发布目录打开终端
 sudo apt update
-sudo apt install ./packages/korey-3dgs_1.0.0_amd64.deb
+sudo apt install ./korey-3dgs_1.0.1_amd64.deb
 ```
 
-如果单独下载了安装包，在下载目录执行 `sudo apt install ./korey-3dgs_1.0.0_amd64.deb`。使用 APT 安装可同时处理依赖；本 DEB 本身不包含完整离线依赖集合。
+如果单独下载了安装包，在下载目录执行 `sudo apt install ./korey-3dgs_1.0.1_amd64.deb`。使用 APT 安装可同时处理依赖；本 DEB 本身不包含完整离线依赖集合。
 
 可查看安装包的 SHA256 摘要，用于文件传输前后的完整性比对；同版本重新打包后摘要也会变化：
 
 ```bash
-sha256sum packages/korey-3dgs_1.0.0_amd64.deb
+sha256sum ./korey-3dgs_1.0.1_amd64.deb
 ```
 
 ### 3. 启动软件
@@ -59,7 +95,7 @@ korey-3dgs
 
 ## 准备输入数据
 
-选择包含以下五类数据的 `.bag` 文件。界面会在开始前检查消息、类型和时间域；话题名称不同，可在“高级配置”中修改映射。
+Bag 模式选择包含以下五类数据的 `.bag` 文件；Live 模式要求设备发布对应的五类数据。界面会在开始前检查消息、类型和时间域；话题名称不同，可在“高级配置”中修改映射。
 
 | 数据 | 默认话题 | 消息类型 |
 | --- | --- | --- |
@@ -91,7 +127,7 @@ korey-3dgs
 
 ### 1. 先设置主界面选项
 
-主界面的定位后端、重建场景、回放参数、重建开关和输出选项会应用到当前任务。高级配置中存在同类字段时，以主界面当前选择为准；桌面任务自动使用 Bag 模式、仿真时间和独立数据库路径。
+主界面的输入模式、定位后端、重建场景、回放参数、重建开关和输出选项会应用到当前任务。高级配置中存在同类字段时，以主界面当前选择为准；桌面任务自动按输入模式设置时间源和设备开关，并创建独立数据库路径。
 
 | 选项 | 作用与默认值 |
 | --- | --- |
@@ -215,11 +251,11 @@ rtabmap:
 
 ## 更新与卸载
 
-后续版本的 `.deb` 统一放在 `packages/` 目录，按版本号区分，例如 `korey-3dgs_1.0.1_amd64.deb`。更新时对新文件执行与首次安装相同的 APT 命令即可：
+后续版本的 `.deb` 统一输出到 `ROS_SDK/packcing/` 目录，按版本号区分。更新时对新文件执行与首次安装相同的 APT 命令即可：
 
 ```bash
 # 将文件名替换为实际下载的新版本
-sudo apt install ./packages/korey-3dgs_1.0.1_amd64.deb
+sudo apt install ./korey-3dgs_1.0.1_amd64.deb
 ```
 
 更新前可通过“导出完整 YAML”备份配置。更新会保留用户配置和地图；配置版本不兼容时，软件保留旧文件并提示加载默认值。

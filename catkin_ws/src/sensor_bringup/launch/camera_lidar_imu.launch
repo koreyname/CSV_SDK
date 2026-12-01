@@ -21,10 +21,10 @@
        publish_freq 仅控制点云发布频率，不控制 IMU 采样频率。 -->
   <arg name="lidar_config" default="$(find livox_ros_driver2)/config/MID360s_config.json"
        doc="MID360S 网络及设备配置 JSON 的完整路径" />
-  <arg name="xfer_format" default="0" doc="点云格式：0=PointCloud2，1=CustomMsg" />
+  <arg name="xfer_format" default="1" doc="点云格式：0=PointCloud2，1=CustomMsg" />
   <arg name="publish_freq" default="10.0" doc="点云发布频率，单位 Hz" />
 
-  <!-- 临时安装外参：雷达位于相机正上方 0.08 m，两个坐标系暂按同向处理。
+  <!-- 
        发布 camera_link -> livox_frame；XYZ 为雷达原点在相机机身坐标系中的位置。
        camera_link 的 Z 轴向上；这里不是相机的 optical_frame。
        平移单位为米，RPY 单位为弧度；内置 IMU 的位置由另一条 TF 描述。
