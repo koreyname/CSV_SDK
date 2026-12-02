@@ -29,6 +29,27 @@ cd ROS_SDK
 
 不要从旧主机复制 `catkin_ws/build`、`catkin_ws/devel`、`MID360S/sdk_build`、`MID360S/sdk_install`，也不要复用旧目录中的绝对路径软链接。仓库已忽略这些生成文件。已有同名真实源码目录时，初始化脚本会报错保留数据，不会覆盖它。
 
+### 安装或更新 korey_3DGS 桌面软件
+
+克隆本仓库后，在普通用户终端执行：
+
+```bash
+cd "$HOME/my_work/ROS_SDK"
+bash update
+```
+
+`update` 使用已配置的官方 `origin`（`koreyname/CSV_SDK`），快进拉取 `main`，在 `packcing/` 的已提交发布文件中按 Debian 版本规则选择适合本机架构的最新 `korey-3dgs` DEB，并核对包名、包内版本和 SHA256。校验通过后自动刷新 APT 软件源、安装依赖并安装软件；相同版本也会重新安装。按提示输入 sudo 密码即可，成功后运行 `korey-3dgs`。
+
+只拉取仓库并校验最新包，暂不安装：
+
+```bash
+bash update --check
+```
+
+脚本要求当前为 `main` 且工作区没有未提交修改或未跟踪文件。本地有设备配置等修改时，会列出文件并停止，请先提交或自行备份处理。本地分支含未推送提交、分支无法快进、校验失败或已安装版本高于仓库版本时也会停止。
+
+维护者发布新版本时，需要把安装包、对应源码归档、发布说明、依赖记录和 `SHA256SUMS` 一起提交并推送到官方 `main`。新脚本也须提交；其他主机才能通过 `git pull --ff-only origin main` 获得 `update` 入口。安装与参数说明见 [软件发布 README](packcing/README.md)。驱动源码重建使用上面的 `scripts/setup.sh`。
+
 ## 2. 配置设备
 
 连接相机 USB，给雷达供电并连接有线网卡。相机权限规则安装后若仍打不开设备，重新插拔相机。
@@ -116,6 +137,9 @@ ROS 联合启动不需要 Viewer。需要上位机时执行：
 ```bash
 # 迁移初始化的文件保护、相对链接和参数检查（不连接硬件）。
 /usr/bin/python3 -m unittest discover -s tests -v
+
+# 更新脚本：临时 Git 仓库与真实 DEB 元数据，模拟 APT，不修改系统安装。
+/usr/bin/python3 scripts/test_update.py
 
 # 会话控制测试（测试后端与外部设备隔离，不停止真实 Livox 程序）。
 /usr/bin/python3 -m unittest discover -s MID360S/tests -v

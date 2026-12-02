@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Update the official CSV_SDK checkout and install its latest korey-3dgs DEB.
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+用法：bash update [--check]
+
+默认：拉取官方 origin/main，校验最新 DEB，然后通过 APT 安装或重新安装。
+--check  拉取并校验版本，只显示结果，不调用 sudo 或 APT。
+--help   显示帮助。
+
+请在普通用户终端运行；安装时按提示输入 sudo 密码。
+本地修改、分支冲突、校验失败或远端版本较旧时停止。
+EOF
+}
+
+fail() { printf '[update] 错误：%s\n' "$*" >&2; exit 1; }
+info() { printf '[update] %s\n' "$*"; }
+
+main() {
+  local check_only=false
+  case "${1:-}" in
+    '') ;;
+    --check) check_only=true ;;
+    --help|-h) usage; return ;;
+    *) usage >&2; fail "未知参数：$1" ;;
+  esac
+  (( $# <= 1 )) || fail '一次只能指定一个参数。'
+
+  local command_name
+  for command_name in git dpkg dpkg-deb dpkg-query sha256sum flock; do
+    command -v "$command_name" >/dev/null || fail "缺少命令：$command_name"
+  done
+
+  local root
+  root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+  cd -- "$root"
+  [[ $(git rev-parse --show-toplevel 2>/dev/null) == "$root" ]] || fail 'update 必须位于 CSV_SDK Git 仓库根目录。'
+
+  # Store the lock in Git metadata so the checkout stays clean.
+  local lock_fd
+  exec {lock_fd}>"$(git rev-parse --git-path korey-update.lock)"
+  flock -n "$lock_fd" || fail '另一个 update 正在运行，请等待它完成。'
+
+  local remote_url branch
+  remote_url=$(git config --get remote.origin.url) || fail '未配置 origin。'
+  case "$remote_url" in
+    git@github.com:koreyname/CSV_SDK.git|git@github.com:koreyname/CSV_SDK|https://github.com/koreyname/CSV_SDK.git|https://github.com/koreyname/CSV_SDK|ssh://git@github.com/koreyname/CSV_SDK.git) ;;
+    *) fail "origin 不是官方仓库 koreyname/CSV_SDK：$remote_url" ;;
+  esac
+  branch=$(git symbolic-ref --quiet --short HEAD) || fail '当前为 detached HEAD，请切回 main 分支。'
+  [[ $branch == main ]] || fail "当前分支为 $branch，请保存工作并切回 main 分支。"
+
+  local changes
+  changes=$(git status --porcelain --untracked-files=normal)
+  if [[ -n $changes ]]; then
+    printf '%s\n' "$changes" >&2
+    fail '仓库有未提交修改或未跟踪文件。请先提交或自行备份处理，再运行 bash update。'
+  fi
+
+  info "正在拉取 $remote_url 的 main 分支…"
+  git -c pull.rebase=false pull --ff-only origin main || fail 'Git 拉取失败。请检查网络、仓库访问权限或分支冲突，修复后重试。'
+  [[ $(git rev-parse HEAD) == "$(git rev-parse refs/remotes/origin/main)" ]] || fail '本地 main 含有尚未推送的提交；请先同步到 origin/main 后再更新。'
+  [[ -z $(git status --porcelain --untracked-files=normal) ]] || fail '拉取后工作区出现修改，已停止安装。'
+
+  local architecture path candidate_version package_name package_architecture
+  local latest_path='' latest_version=''
+  architecture=$(dpkg --print-architecture)
+  # Only consider release files committed to the revision just pulled.
+  while IFS= read -r -d '' path; do
+    case "$path" in
+      packcing/korey-3dgs_*_"${architecture}".deb) ;;
+      *) continue ;;
+    esac
+    [[ -f $path && ! -L $path ]] || fail "安装包不是普通文件：$path"
+    package_name=$(dpkg-deb -f "$path" Package) || fail "无法读取安装包：$path"
+    package_architecture=$(dpkg-deb -f "$path" Architecture)
+    candidate_version=$(dpkg-deb -f "$path" Version)
+    [[ $package_name == korey-3dgs && $package_architecture == "$architecture" ]] || fail "包名或架构不匹配：$path"
+    dpkg --validate-version "$candidate_version" || fail "安装包版本无效：$path"
+    [[ $path == "packcing/korey-3dgs_${candidate_version}_${architecture}.deb" ]] || fail "文件名与包内版本不一致：$path"
+    if [[ -z $latest_version ]] || dpkg --compare-versions "$candidate_version" gt "$latest_version"; then
+      latest_path=$path
+      latest_version=$candidate_version
+    fi
+  done < <(git ls-tree -r --name-only -z HEAD -- packcing/)
+  [[ -n $latest_path ]] || fail "官方仓库 packcing/ 中没有适用于 $architecture 的 korey-3dgs 安装包。"
+
+  local filename checksum checksum_path extra expected_checksum='' matches=0
+  filename=${latest_path##*/}
+  git cat-file -e HEAD:packcing/SHA256SUMS 2>/dev/null || fail '官方提交中缺少 packcing/SHA256SUMS。'
+  [[ -f packcing/SHA256SUMS && ! -L packcing/SHA256SUMS ]] || fail '缺少 packcing/SHA256SUMS。'
+  while read -r checksum checksum_path extra; do
+    checksum_path=${checksum_path#\*}
+    if [[ $checksum_path == "$filename" || $checksum_path == "./$filename" ]]; then
+      [[ $checksum =~ ^[[:xdigit:]]{64}$ && -z $extra ]] || fail '安装包的 SHA256 记录格式错误。'
+      expected_checksum=$checksum
+      (( matches += 1 ))
+    fi
+  done < packcing/SHA256SUMS
+  [[ $matches == 1 ]] || fail "SHA256SUMS 必须包含且只包含一条 $filename 的校验记录。"
+  info "正在校验 $filename…"
+  printf '%s  %s\n' "$expected_checksum" "$filename" | (cd packcing && sha256sum --check --strict -) || fail 'DEB 校验失败，已停止安装。'
+
+  local installed_info installed_version=''
+  installed_info=$(dpkg-query -W -f='${Status}\t${Version}' korey-3dgs 2>/dev/null || true)
+  if [[ ${installed_info%%$'\t'*} == 'install ok installed' ]]; then
+    installed_version=${installed_info#*$'\t'}
+  fi
+  info "已安装版本：${installed_version:-未安装}；官方仓库最新版本：$latest_version"
+  if [[ -n $installed_version ]] && dpkg --compare-versions "$installed_version" gt "$latest_version"; then
+    fail '已安装版本高于仓库发布版本，已停止，避免自动降级。'
+  fi
+  if $check_only; then
+    info '检查通过。重新运行 bash update 即可安装。'
+    return
+  fi
+
+  command -v apt-get >/dev/null || fail '缺少 apt-get，请在受支持的 Ubuntu 系统上运行。'
+  local -a elevate=()
+  if (( EUID != 0 )); then
+    command -v sudo >/dev/null || fail '缺少 sudo。'
+    elevate=(sudo)
+    sudo -v || fail '无法取得安装权限。'
+  fi
+  info '正在刷新 APT 软件源并安装依赖与软件…'
+  "${elevate[@]}" apt-get update
+  "${elevate[@]}" apt-get install --yes --reinstall "$root/$latest_path"
+  installed_info=$(dpkg-query -W -f='${Status}\t${Version}' korey-3dgs)
+  [[ $installed_info == "install ok installed"$'\t'"$latest_version" ]] || fail '安装后的版本或状态不符合预期，请检查 APT 输出。'
+  info "korey-3dgs $latest_version 安装完成。运行 korey-3dgs 启动软件。"
+}
+
+# Parse the entry block before pulling; never read the rewritten script afterward.
+{
+  main "$@"
+  exit
+}
