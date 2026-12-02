@@ -1,0 +1,8 @@
+<launch>
+  <arg name="input" default="/livox/lidar"/>
+  <arg name="output" default="/sdk/lidar/pointcloud2"/>
+  <node pkg="sdk_cloud_converter" type="sdk_custommsg_to_pointcloud2" name="sdk_custommsg_to_pointcloud2" output="screen">
+    <param name="input_topic" value="$(arg input)"/>
+    <param name="output_topic" value="$(arg output)"/>
+  </node>
+</launch>

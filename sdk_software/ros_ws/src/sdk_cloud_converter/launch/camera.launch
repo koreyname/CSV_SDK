@@ -1,0 +1,17 @@
+<launch>
+  <arg name="camera" default="camera"/>
+  <arg name="device_id" default="#1"/>
+  <arg name="ir_mode" default="69"/>
+  <arg name="depth_registration" default="true"/>
+  <arg name="rgb_camera_info_url" default=""/>
+  <arg name="depth_camera_info_url" default=""/>
+  <!-- Same parameters as the verified sensor_bringup camera branch. -->
+  <param name="$(arg camera)/driver/ir_mode" type="int" value="$(arg ir_mode)"/>
+  <include file="$(find astra_camera)/launch/astraproplus.launch">
+    <arg name="camera" value="$(arg camera)"/>
+    <arg name="device_id" value="$(arg device_id)"/>
+    <arg name="depth_registration" value="$(arg depth_registration)"/>
+    <arg name="rgb_camera_info_url" value="$(arg rgb_camera_info_url)"/>
+    <arg name="depth_camera_info_url" value="$(arg depth_camera_info_url)"/>
+  </include>
+</launch>

@@ -1,0 +1,58 @@
+Panels:
+  - Class: rviz/Displays
+    Name: Displays
+  - Class: rviz/Views
+    Name: Views
+Visualization Manager:
+  Class: ''
+  Global Options:
+    Background Color: 17; 24; 39
+    Fixed Frame: livox_frame
+    Frame Rate: 30
+  Displays:
+    - Class: rviz/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 1
+      Plane Cell Count: 20
+      Color: 65; 82; 106
+      Alpha: 0.4
+      Reference Frame: <Fixed Frame>
+    - Class: rviz/Axes
+      Name: Axes
+      Enabled: true
+      Length: 1
+      Radius: 0.03
+      Reference Frame: <Fixed Frame>
+    - Class: rviz/PointCloud2
+      Name: MID-360S · 实时点云
+      Enabled: true
+      Topic: /sdk/lidar/pointcloud2
+      Queue Size: 2
+      Style: Flat Squares
+      Size (m): 0.02
+      Size (Pixels): 2
+      Alpha: 1
+      Color Transformer: Intensity
+      Channel Name: intensity
+      Autocompute Intensity Bounds: true
+      Use rainbow: true
+      Position Transformer: XYZ
+      Decay Time: 0
+  Tools:
+    - Class: rviz/Interact
+    - Class: rviz/MoveCamera
+    - Class: rviz/Select
+    - Class: rviz/FocusCamera
+    - Class: rviz/Measure
+  Views:
+    Current:
+      Class: rviz/Orbit
+      Distance: 12
+      Focal Point: {X: 0, Y: 0, Z: 0}
+      Pitch: 0.65
+      Yaw: 0.8
+      Target Frame: <Fixed Frame>
+Window Geometry:
+  Width: 1150
+  Height: 800

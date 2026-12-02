@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>sdk_cloud_converter</name>
+  <version>1.0.0</version>
+  <description>Korey ROS SDK visualization-only CustomMsg converter and bringup adapters</description>
+  <maintainer email="korey@example.com">korey</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>catkin</buildtool_depend>
+  <depend>roscpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>livox_ros_driver2</depend>
+  <exec_depend>astra_camera</exec_depend>
+  <test_depend>rostest</test_depend>
+</package>

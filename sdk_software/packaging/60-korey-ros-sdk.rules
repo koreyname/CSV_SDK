@@ -1,0 +1,4 @@
+# Narrow access to the verified Astra Pro Plus USB interfaces. No world-write mode.
+# Active local desktop users get a logind ACL; video-group users can use headless sessions.
+SUBSYSTEM=="usb", ATTR{idVendor}=="2bc5", ATTR{idProduct}=="050f", MODE="0660", GROUP="video", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="2bc5", ATTR{idProduct}=="060f", MODE="0660", GROUP="video", TAG+="uaccess"

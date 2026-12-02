@@ -1,0 +1,54 @@
+application:
+  name: Korey ROS SDK
+  version: 1.0.0
+  author: korey
+ros:
+  auto_start_master: true
+  master_uri: http://localhost:11311
+  startup_timeout: 12.0
+  setup: /opt/ros/noetic/setup.bash
+camera:
+  name: Astra Pro Plus
+  namespace: camera
+  device_id: '#1'
+  ir_mode: 69
+  depth_registration: true
+  rgb_camera_info_url: ''
+  depth_camera_info_url: ''
+  rgb_topic: /camera/rgb/image_rect_color
+  depth_topic: /camera/depth_registered/image_raw
+  rgb_info_topic: /camera/rgb/camera_info
+  depth_info_topic: /camera/depth/camera_info
+  expected_frequency: 30.0
+  connection_timeout: 20.0
+  message_timeout: 3.0
+lidar:
+  name: Livox MID-360S
+  lidar_topic: /livox/lidar
+  imu_topic: /livox/imu
+  message_type: livox_ros_driver2/CustomMsg
+  xfer_format: 1
+  expected_frequency: 10.0
+  expected_imu_frequency: 200.0
+  frame_id: livox_frame
+  imu_frame_id: imu_link
+  host_ip: 192.168.1.5
+  lidar_ip: 192.168.1.124
+  network_json: ''
+  connection_timeout: 20.0
+  message_timeout: 3.0
+visualization:
+  pointcloud_topic: /sdk/lidar/pointcloud2
+  fixed_frame: livox_frame
+  point_size: 0.02
+  rviz_config: config/lidar_view.rviz
+  depth_min: 0.2
+  depth_max: 5.0
+  conversion_timeout: 10.0
+monitor:
+  window_seconds: 3.0
+  refresh_hz: 4.0
+  minimum_messages: 3
+paths:
+  workspace: ros_ws/install
+  logs: '~/.local/state/korey-ros-sdk'

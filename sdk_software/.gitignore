@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+build/
+ros_ws/build/
+ros_ws/devel/
+ros_ws/install/
+ros_ws/src/astra_camera/
+ros_ws/src/livox_ros_driver2/
+dist/stage/
+tests/artifacts/

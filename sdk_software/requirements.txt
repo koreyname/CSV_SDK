@@ -1,0 +1,6 @@
+# Use Ubuntu/ROS apt packages, not pip replacements of Qt/NumPy/cv_bridge.
+# Complete binary dependencies are declared by packaging/DEBIAN/control and shlibdeps.
+PyQt5>=5.14,<6
+PyYAML>=5.3
+numpy>=1.17
+# cv2: python3-opencv; cv_bridge: ros-noetic-cv-bridge; rospy: ros-noetic-rospy

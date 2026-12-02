@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Korey ROS SDK
+Name[zh_CN]=Korey ROS SDK 传感器管理
+Comment=Astra RGB-D and Livox MID-360S sensor manager
+Comment[zh_CN]=相机、激光雷达与 IMU 的连接管理及实时可视化
+Exec=korey-ros-sdk
+Icon=korey-ros-sdk
+Terminal=false
+Categories=Science;Engineering;
+StartupNotify=true
