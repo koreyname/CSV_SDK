@@ -2,15 +2,15 @@
   <img src="assets/korey-3dgs.svg" alt="korey_3DGS" width="144" height="144">
   <h1>korey_3DGS</h1>
   <p><strong>多传感器融合定位 · 彩色稠密三维重建</strong></p>
-  <p><a href="./korey-3dgs_1.0.2_amd64.deb">下载 v1.0.2 安装包</a> · <a href="#安装与升级">安装与升级</a> · <a href="#运行软件">运行软件</a> · <a href="#参数修改">参数修改</a> · <a href="#版本更新记录">版本更新记录</a></p>
+  <p><a href="./korey-3dgs_1.1.0_amd64.deb">下载 v1.1.0 安装包</a> · <a href="#安装与升级">安装与升级</a> · <a href="#运行软件">运行软件</a> · <a href="#参数修改">参数修改</a> · <a href="#版本更新记录">版本更新记录</a></p>
 </div>
 
-korey_3DGS 支持实时采集与 ROS Bag 离线重建，可选择 FAST-LIO2 或 LIO-SAM 定位，结合 RGB-D 数据生成彩色稠密地图，并保存数据库、点云、关键帧与轨迹。
+korey_3DGS 支持实时采集与 ROS Bag 离线重建，可选择 FAST-LIO2、LIO-SAM 或离线 FAST-LIO2 + STD 定位，结合 RGB-D 数据生成彩色稠密地图，并保存数据库、点云、关键帧与轨迹。
 
 | 项目 | 说明 |
 | --- | --- |
-| 当前版本 | **1.0.2** |
-| 发布日期 | 2026-12-01 |
+| 当前版本 | **1.1.0** |
+| 发布日期 | 2026-12-02 |
 | 适用系统 | Ubuntu 20.04 · amd64 / x86_64 · ROS Noetic |
 | 输入方式 | Live 实时采集 / ROS Bag 离线回放 |
 | 重建场景 | 小物体、大物体、室内环境 |
@@ -23,7 +23,7 @@ korey_3DGS 支持实时采集与 ROS Bag 离线重建，可选择 FAST-LIO2 或 
 
 ```bash
 sudo apt update
-sudo apt install ./korey-3dgs_1.0.2_amd64.deb
+sudo apt install ./korey-3dgs_1.1.0_amd64.deb
 ```
 
 首次安装和旧版本升级使用相同命令。APT 会自动处理运行依赖；安装包不包含完整的离线依赖集合。可用以下命令核对本次发布文件的完整性：
@@ -99,7 +99,7 @@ korey-3dgs
 
 | 选项 | 说明 |
 | --- | --- |
-| 定位后端 | FAST-LIO2 / LIO-SAM，默认 FAST-LIO2 |
+| 定位后端 | FAST-LIO2 / LIO-SAM / FAST-LIO2 + STD，默认 FAST-LIO2 |
 | 视觉回环 | 默认开启，用于识别重复到访的位置 |
 | 全局位姿图优化 | 默认开启，根据约束调整全局位姿 |
 | 相邻关键帧约束细化 | 默认开启，细化相邻帧约束 |
@@ -187,3 +187,11 @@ rtabmap:
 - 支持 FAST-LIO2、LIO-SAM 两种定位后端，以及小物体、大物体、室内三种场景。
 - 提供 RGB-D 彩色稠密地图、视觉回环、位姿图优化与内嵌三维预览。
 - 支持数据库、PLY / PCD 点云、关键帧和轨迹输出，以及配置导入、导出与任务日志。
+
+### 1.1.0 · 2026-12-02
+
+- 增加独立验证的 STD + GTSAM 离线后端，保留原有 FAST-LIO2 和 LIO-SAM。
+- 新增纯激光输出、原始/优化完整轨迹、逐帧地图重建、回环与同步日志、显式最终化。
+- RGB-D 采用两阶段重建并检查 RTAB-Map 最终节点位姿与最终外部轨迹的一致性，默认关闭 RTAB-Map 的额外回环/优化/邻接配准。
+- STD 和静态 Ceres 2.1 随正式安装产物部署；系统 Ceres 不替换。对应源码在 `korey-3dgs_1.1.0_sources.tar.xz`，源码归档根目录的 SOURCE_BUILD.md 给出独立构建命令。
+- STD 仅个人/学术免费及商业联系说明见安装目录 share/std_detector/README.md；商业分发需要单独审查授权。第三方许可证未删除。
