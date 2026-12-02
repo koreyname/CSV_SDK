@@ -20,6 +20,7 @@ import yaml
 
 from .camera_manager import CameraManager
 from .config_manager import ConfigManager
+from .depth_image import depth_array
 from .lidar_manager import LidarManager
 from .process_manager import ProcessManager
 from .topic_monitor import TopicMonitor
@@ -313,7 +314,7 @@ class RosManager(QThread):
                     pixels = self.bridge.imgmsg_to_cv2(msg, desired_encoding='rgb8')
                     item = dict(rgb=np.ascontiguousarray(pixels).copy(), stamp='%d.%09d' % (msg.header.stamp.secs, msg.header.stamp.nsecs))
                 else:
-                    raw = self.bridge.imgmsg_to_cv2(msg, desired_encoding='passthrough').copy()
+                    raw = depth_array(msg)
                     meters = raw.astype(np.float32) * (0.001 if msg.encoding in ('16UC1', 'mono16') else 1.0)
                     valid = np.isfinite(meters) & (meters > 0)
                     self.monitor.quality('depth', '' if valid.any() else '深度帧持续到达，但没有有效深度像素；检查 USB、场景和设备状态')
@@ -393,7 +394,7 @@ class RosManager(QThread):
         os.environ['ROS_MASTER_URI'] = environment['ROS_MASTER_URI']
         os.environ['ROS_LOG_DIR'] = environment['ROS_LOG_DIR']
         self.processes = ProcessManager(self.log, environment)
-        self.log('INFO', 'Korey ROS SDK 1.0.0 · ' + ('模拟测试模式' if self.simulation else '真实设备模式'))
+        self.log('INFO', 'Korey ROS SDK 1.0.1 · ' + ('模拟测试模式' if self.simulation else '真实设备模式'))
         try:
             if self.simulation and self.probe():
                 raise RuntimeError('模拟模式需要未使用的独立 Master 地址；拒绝向已有 Master 发布合成数据')

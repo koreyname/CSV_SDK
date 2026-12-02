@@ -122,7 +122,7 @@ class MainWindow(QMainWindow):
         title = QLabel('Korey ROS SDK')
         title.setObjectName('title')
         branding.addWidget(title)
-        subtitle = QLabel('传感器管理工作台  /  ROS Noetic  ·  v1.0.0  ·  by korey' + ('  ·  模拟数据' if simulation else ''))
+        subtitle = QLabel('传感器管理工作台  /  ROS Noetic  ·  v1.0.1  ·  by korey' + ('  ·  模拟数据' if simulation else ''))
         subtitle.setObjectName('muted')
         branding.addWidget(subtitle)
         header.addLayout(branding)
@@ -232,7 +232,7 @@ class MainWindow(QMainWindow):
         if self.closing:
             return
         streams, states = snapshot['streams'], snapshot['devices']
-        self.system_labels['version'].setText('版本\n1.0.0')
+        self.system_labels['version'].setText('版本\n1.0.1')
         self.system_labels['master'].setText('ROS Master\n' + ('在线 · ' + snapshot['master_owner'] if snapshot['master'] else '不可用'))
         self.system_labels['master'].setStyleSheet('color:' + ('#37ce9a' if snapshot['master'] else '#fa737d'))
         self.system_labels['environment'].setText('ROS 环境\n' + ('Noetic 就绪' if snapshot['environment'] else '等待初始化'))

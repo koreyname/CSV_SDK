@@ -1,6 +1,6 @@
 application:
   name: Korey ROS SDK
-  version: 1.0.0
+  version: 1.0.1
   author: korey
 ros:
   auto_start_master: true

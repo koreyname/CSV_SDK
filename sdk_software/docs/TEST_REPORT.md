@@ -44,6 +44,30 @@ ROS focal InRelease 实际下载且通过 Open Robotics 公钥签名验证，官
 - 未进行 PTP、物理采集时间同步、内外参标定或任何 SLAM/定位/重建验收。这些不是本软件的算法功能。
 - 厂商二进制对外再分发条款仍缺失，见 THIRD_PARTY.md；当前包用于用户已有 SDK 的本地部署验证。
 
+## 深度图步长修复补充验证（2026-12-02）
+
+本机 Noetic 的 Python `CvBridge.imgmsg_to_cv2` 按紧密排列读取像素，未应用 `sensor_msgs/Image.step`。例如宽 1、高 2、步长 4 的 16UC1 帧，实际像素为 0 和 1250 mm、每行另有两个补齐字节，旧实现读成 0 和 0，继而误报没有有效深度。SDK 深度显示与保存现在显式使用行步长和大小端解码，并保存独立的连续像素数组。
+
+- 新增格式回归在旧实现上出现 5 个预期失败；修复后完整 Python 回归 14 项通过，覆盖行补齐、大小端、16 位/浮点深度、独立缓存、无效尺寸/步长/载荷、全零报警及恢复。
+- 120 秒独立 ROS Master + 实际 Qt 窗口模拟验证通过：640×480、30Hz RGB/深度、每帧 20000 点的 10Hz CustomMsg 和 200Hz IMU 同时输入。持续检查原始深度像素与有效比例，未出现合法深度被误报无效。
+- 注入截断载荷、恢复合法帧、切换全零深度、恢复大端带行补齐的 32FC1，状态与像素检查均通过；保存的 NPY 保留正确像素与本机字节序，退出后自有进程已释放。
+- 统一测试入口执行通过：Python 14 项、Catkin 测试汇总 4 项零失败、原有模拟 GUI 的 10 项状态/显示/保存/清理检查均通过。修正保存完成等待后的补充 12 秒输入与恢复检查也通过。
+- 结果与日志在 `build/depth-runtime-fix/`，完整模拟输出在 `/tmp/sdk-depth-debug/`。测试使用合成数据，不代表真实 USB/设备的长时间连续运行验收。
+
+用户未保留原始报错，因此不能把所有历史故障归为同一个原因。历史 nodelet core dump 的栈位于 `Loader::unload`、析构与 bond 清理阶段，未作为运行中负载问题的证据；本次没有修改或自动重启相机驱动。此次修复针对已复现的深度帧解析错误。
+
+复现持续输入与恢复检查：
+
+```bash
+source /opt/ros/noetic/setup.bash
+source ros_ws/install/setup.bash
+export PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH"
+QT_QPA_PLATFORM=offscreen python3 tests/integration_depth_runtime.py \
+  --output /tmp/sdk-depth-runtime-check --duration 120
+```
+
+输出目录须为新目录。该检查自动创建私有 Master 与合成发布器，不连接硬件。
+
 ## 复现
 
 ```bash

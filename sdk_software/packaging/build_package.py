@@ -117,14 +117,14 @@ def main():
             if path.is_file() and not path.is_symlink() and 'DEBIAN' not in path.relative_to(stage).parts:
                 md5s.append(hashlib.md5(path.read_bytes()).hexdigest() + '  ' + str(path.relative_to(stage)))
         (stage / 'DEBIAN/md5sums').write_text('\n'.join(md5s) + '\n')
-        package = dist / 'korey-ros-sdk_1.0.0_amd64.deb'
+        package = dist / 'korey-ros-sdk_1.0.1_amd64.deb'
         subprocess.run(['dpkg-deb', '--root-owner-group', '--build', str(stage), str(package)], check=True)
         dependencies = [d.strip() for d in re.search(r'^Depends: (.+)$', control.read_text(), re.M)[1].split(',')]
         versions = {}
         for name in sorted(set(re.split(r'\s|\|', d)[0] for d in dependencies)):
             query = subprocess.run(['dpkg-query', '-W', '-f=${Version}', name], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             versions[name] = query.stdout if query.returncode == 0 else None
-        (dist / 'dependencies.json').write_text(json.dumps({'version': '1.0.0', 'build_system': 'Ubuntu 20.04 amd64',
+        (dist / 'dependencies.json').write_text(json.dumps({'version': '1.0.1', 'build_system': 'Ubuntu 20.04 amd64',
             'depends': dependencies, 'installed_versions': versions}, indent=2, ensure_ascii=False) + '\n')
         digest = hashlib.sha256(package.read_bytes()).hexdigest()
         (dist / 'SHA256SUMS').write_text(digest + '  ' + package.name + '\n')
