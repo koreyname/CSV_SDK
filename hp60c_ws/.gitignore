@@ -1,0 +1,6 @@
+/build/
+/devel/
+/install/
+/logs/
+/src/CMakeLists.txt
+**/__pycache__/

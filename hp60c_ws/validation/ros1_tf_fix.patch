@@ -1,0 +1,34 @@
+--- a/src/ascamera/src/CameraPublisher.cpp
++++ b/src/ascamera/src/CameraPublisher.cpp
+@@ -1345,11 +1345,9 @@
+             geometry_msgs::TransformStamped depthTransform;
+             depthTransform.header.stamp = ros::Time::now();
+             depthTransform.header.frame_id = camIt->second->getCamLinkFrameId();
+-            if (it->config_info.is_Registration) {
+-                depthTransform.child_frame_id = camIt->second->getColorFrameId();
+-            } else {
+-                depthTransform.child_frame_id = camIt->second->getDepthFrameId();
+-            }
++            // Registration changes the depth image frame, not physical extrinsics.
++            // Keep this edge separate from the calibrated camera_link -> color TF.
++            depthTransform.child_frame_id = camIt->second->getDepthFrameId();
+             depthTransform.transform.translation.x = 0.0;
+             depthTransform.transform.translation.y = 0.0;
+             depthTransform.transform.translation.z = 0.0;
+--- a/src/as_nodelet/src/CameraPublisher.cpp
++++ b/src/as_nodelet/src/CameraPublisher.cpp
+@@ -1329,11 +1329,9 @@
+             geometry_msgs::TransformStamped depthTransform;
+             depthTransform.header.stamp = ros::Time::now();
+             depthTransform.header.frame_id = camIt->second->getCamLinkFrameId();
+-            if (it->config_info.is_Registration) {
+-                depthTransform.child_frame_id = camIt->second->getColorFrameId();
+-            } else {
+-                depthTransform.child_frame_id = camIt->second->getDepthFrameId();
+-            }
++            // Registration changes the depth image frame, not physical extrinsics.
++            // Keep this edge separate from the calibrated camera_link -> color TF.
++            depthTransform.child_frame_id = camIt->second->getDepthFrameId();
+             depthTransform.transform.translation.x = 0.0;
+             depthTransform.transform.translation.y = 0.0;
+             depthTransform.transform.translation.z = 0.0;
