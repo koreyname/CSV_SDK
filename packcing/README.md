@@ -2,14 +2,14 @@
   <img src="assets/korey-3dgs.svg" alt="korey_3DGS" width="144" height="144">
   <h1>korey_3DGS</h1>
   <p><strong>多传感器融合定位 · 彩色稠密三维重建</strong></p>
-  <p><a href="./korey-3dgs_1.1.3_amd64.deb">下载 v1.1.3 安装包</a> · <a href="#安装与升级">安装与升级</a> · <a href="#运行软件">运行软件</a> · <a href="#参数修改">参数修改</a> · <a href="#版本更新记录">版本更新记录</a></p>
+  <p><a href="./korey-3dgs_2.0.1_amd64.deb">下载 v2.0.1 安装包</a> · <a href="#安装与升级">安装与升级</a> · <a href="#运行软件">运行软件</a> · <a href="#参数修改">参数修改</a> · <a href="#版本更新记录">版本更新记录</a></p>
 </div>
 
 korey_3DGS 支持实时采集与 ROS Bag 离线重建，可选择 FAST-LIO2、LIO-SAM 或离线 FAST-LIO2 + STD 定位，结合 RGB-D 数据生成彩色稠密地图，并保存数据库、点云、关键帧与轨迹。
 
 | 项目 | 说明 |
 | --- | --- |
-| 当前版本 | **1.1.3** |
+| 当前版本 | **2.0.1** |
 | 发布日期 | 2026-12-03 |
 | 适用系统 | Ubuntu 20.04 · amd64 / x86_64 · ROS Noetic |
 | 输入方式 | Live 实时采集 / ROS Bag 离线回放 |
@@ -20,7 +20,7 @@ korey_3DGS 支持实时采集与 ROS Bag 离线重建，可选择 FAST-LIO2、LI
 
 | 文件 | 用途 |
 | --- | --- |
-| [korey-3dgs_1.1.3_amd64.deb](./korey-3dgs_1.1.3_amd64.deb) | 安装或升级桌面软件 |
+| [korey-3dgs_2.0.1_amd64.deb](./korey-3dgs_2.0.1_amd64.deb) | 安装或升级桌面软件 |
 | [korey-3dgs_1.1.3_sources.tar.xz](./korey-3dgs_1.1.3_sources.tar.xz) | 本版本对应构建源码，包含算法修改、Ceres 源码及许可证；独立构建步骤见归档根目录 `SOURCE_BUILD.md` |
 | [dependencies.json](./dependencies.json) | 本次构建的运行依赖及版本记录 |
 | [SHA256SUMS](./SHA256SUMS) | 本版本安装包、源码归档、README 和图标的完整性校验 |
@@ -35,13 +35,13 @@ korey_3DGS 支持实时采集与 ROS Bag 离线重建，可选择 FAST-LIO2、LI
 
 ```bash
 sudo apt update
-sudo apt install ./korey-3dgs_1.1.3_amd64.deb
+sudo apt install ./korey-3dgs_2.0.1_amd64.deb
 ```
 
 本次 1.1.3 为包含保存进度窗口的同版本重打包。已安装旧 1.1.3 时，退出软件后执行以下命令，再重新打开软件：
 
 ```bash
-sudo apt install --reinstall ./korey-3dgs_1.1.3_amd64.deb
+sudo apt install --reinstall ./korey-3dgs_2.0.1_amd64.deb
 ```
 
 首次安装和旧版本升级使用相同命令。APT 会自动处理运行依赖；安装包不包含完整的离线依赖集合。可用以下命令核对本次发布文件的完整性：
