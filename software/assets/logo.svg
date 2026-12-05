@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<title>KSpatial Studio point-cloud cube</title>
+<g fill="none" stroke="#3B82F6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M128 26 222 78 222 178 128 230 34 178 34 78Z"/>
+<path d="m34 78 94 53 94-53M128 131v99M128 26v65M34 178l57-32m131 32-57-32"/>
+</g><g fill="#38BDF8">
+<circle cx="128" cy="26" r="8"/><circle cx="222" cy="78" r="8"/>
+<circle cx="222" cy="178" r="8"/><circle cx="128" cy="230" r="8"/>
+<circle cx="34" cy="178" r="8"/><circle cx="34" cy="78" r="8"/>
+<circle cx="128" cy="131" r="10"/>
+<circle cx="81" cy="52" r="4"/><circle cx="175" cy="52" r="4"/>
+<circle cx="81" cy="104" r="4"/><circle cx="175" cy="104" r="4"/>
+<circle cx="81" cy="204" r="4"/><circle cx="175" cy="204" r="4"/>
+<circle cx="34" cy="128" r="4"/><circle cx="222" cy="128" r="4"/>
+<circle cx="128" cy="181" r="4"/><circle cx="128" cy="82" r="4"/>
+<circle cx="81" cy="154" r="4"/><circle cx="175" cy="154" r="4"/>
+</g></svg>

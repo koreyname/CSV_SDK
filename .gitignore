@@ -40,3 +40,5 @@ catkin_ws/validation/*
 .env
 .env.*
 
+# Historic local packages; KSpatial Studio releases live in software/.
+/packcing/
