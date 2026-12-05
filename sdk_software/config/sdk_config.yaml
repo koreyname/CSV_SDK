@@ -1,6 +1,6 @@
 application:
   name: Korey ROS SDK
-  version: 1.0.1
+  version: 1.1.0
   author: korey
 ros:
   auto_start_master: true
@@ -8,7 +8,9 @@ ros:
   startup_timeout: 12.0
   setup: /opt/ros/noetic/setup.bash
 camera:
+  model: astra_pro_plus
   name: Astra Pro Plus
+  fps: 30
   namespace: camera
   device_id: '#1'
   ir_mode: 69
@@ -22,6 +24,7 @@ camera:
   expected_frequency: 30.0
   connection_timeout: 20.0
   message_timeout: 3.0
+camera_profiles: {}
 lidar:
   name: Livox MID-360S
   lidar_topic: /livox/lidar

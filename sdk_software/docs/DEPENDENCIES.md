@@ -13,7 +13,7 @@ sudo add-apt-repository universe
 # 在本工程目录执行；安装 ROS 官方公钥（固定指纹核验）和 focal ROS1 源。
 sudo bash scripts/initialize_ros_source.sh
 sudo apt update
-sudo apt install ./dist/korey-ros-sdk_1.0.0_amd64.deb
+sudo apt install ./dist/korey-ros-sdk_1.1.0_amd64.deb
 ```
 
 已有 ROS 源时不必重复添加本项目提供的源文件，应继续使用管理员现有的受签名验证配置。初始化脚本只新增自己的密钥和源，不替换全局 trusted.gpg，也不使用 trusted=yes 或关闭签名检查。如果官方密钥变更导致指纹不匹配，脚本停止，按官方文档更新验证记录后再配置。
@@ -29,5 +29,7 @@ ROS Noetic 已于 2025-05-31 结束官方支持。参考官方最终同步公告
 需要从源码重新编译时，可按原 ROS_SDK/scripts/install_dependencies.sh 的依赖列表准备开发工具，再安装 python3-pyqt5 python3-opencv python3-yaml python3-numpy libgtest-dev ros-noetic-rostest。本项目 scripts/build.sh 仅编译，既不安装系统包，也不改变原工程。
 
 Livox SDK2 共享库、Astra 驱动和厂商 OpenNI x64 库都随 DEB 安装在 /opt/korey-ros-sdk/ros_ws/install/lib。CustomMsg Python/C++ 生成运行文件来自真实 catkin install space。入口加载 /opt/ros/noetic 和应用 install space，设置 ROS_PACKAGE_PATH/PYTHONPATH/LD_LIBRARY_PATH 与 OPENNI2_REDIST。
+
+1.1.0增加HP60C：构建时读取相邻`hp60c_ws/src/ascamera`，运行文件、加密配置和厂商库随catkin install安装；HP60C厂商库独立放在`ros_ws/install/lib/ascamera`并仅由相机进程加载。1.1.0的DEB包含这些新增文件。HP60C的USB VID:PID为`3482:6723`，无本地活动会话的用户可由管理员加入`plugdev`组；本机已有HP60C权限规则时不必重复安装。
 
 USB：活动本地图形会话通过 uaccess 获得访问权限；无图形会话的用户可由管理员加入 video 组，注销重新登录。安装后重新插拔相机以应用规则。雷达主机网卡静态地址默认 192.168.1.5/24，实际设备 192.168.1.124；按设备真实配置自行在系统设置中调整，并在软件设置填写对应 IP。设置 JSON 地址不会改主机网卡或设备固件。

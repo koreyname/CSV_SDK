@@ -8,6 +8,7 @@ config/lidar_view.rviz
 config/sdk_config.yaml
 core/__init__.py
 core/camera_manager.py
+core/camera_profiles.py
 core/config_manager.py
 core/device_manager.py
 core/lidar_manager.py
@@ -39,12 +40,14 @@ packaging/licenses/fmt.txt
 packaging/licenses/livox-driver.txt
 packaging/licenses/livox-sdk2.txt
 packaging/licenses/openni-binaries.json
+packaging/licenses/hp60c-binaries.json
 packaging/licenses/spdlog.txt
 requirements.txt
 ros_ws/.catkin_workspace
 ros_ws/src/CMakeLists.txt
 ros_ws/src/sdk_cloud_converter/CMakeLists.txt
 ros_ws/src/sdk_cloud_converter/launch/camera.launch
+ros_ws/src/sdk_cloud_converter/launch/hp60c.launch
 ros_ws/src/sdk_cloud_converter/launch/converter.launch
 ros_ws/src/sdk_cloud_converter/launch/lidar.launch
 ros_ws/src/sdk_cloud_converter/package.xml
@@ -61,10 +64,12 @@ scripts/test.sh
 tests/audit_package.py
 tests/external_reuse.py
 tests/integration_gui.py
+tests/integration_hp60c.py
 tests/runtime_scenarios.py
 tests/simulate_sensors.py
 tests/test_core.py
+tests/test_camera_profiles.py
 
-最终安装包：dist/korey-ros-sdk_1.0.0_amd64.deb
+最终安装包：dist/korey-ros-sdk_1.1.0_amd64.deb
 发布元数据：dist/dependencies.json、dist/SHA256SUMS
 原 SDK 跟踪文件：563 个核对，0 个修改。

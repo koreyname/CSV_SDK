@@ -1,0 +1,2 @@
+# HP60C libusb access for plugdev members and the active local user.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="3482", ATTR{idProduct}=="6723", GROUP="plugdev", MODE="0660", TAG+="uaccess"

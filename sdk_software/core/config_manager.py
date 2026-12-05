@@ -8,6 +8,8 @@ from urllib.parse import urlparse
 
 import yaml
 
+from .camera_profiles import CAMERA_MODELS, camera_defaults
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -22,6 +24,17 @@ def merge(base, overlay):
 
 
 def validate(config):
+    if not isinstance(config.get('camera'), dict):
+        raise ValueError('相机配置应为映射')
+    model = config['camera'].setdefault('model', 'astra_pro_plus')
+    if model not in CAMERA_MODELS:
+        raise ValueError('不支持的相机型号：' + str(model))
+    fps = config['camera'].setdefault('fps', 30)
+    if type(fps) is not int or not 1 <= fps <= 120:
+        raise ValueError('相机请求帧率必须是 1～120 的整数，实际输出取决于设备')
+    profiles = config.setdefault('camera_profiles', {})
+    if not isinstance(profiles, dict) or any(k not in CAMERA_MODELS or not isinstance(v, dict) for k, v in profiles.items()):
+        raise ValueError('相机配置列表无效')
     uri = urlparse(config['ros']['master_uri'])
     if uri.scheme != 'http' or not uri.hostname or not uri.port or uri.username:
         raise ValueError('ROS Master 地址应为 http://主机:端口')
@@ -79,7 +92,11 @@ class ConfigManager:
                 overlay = yaml.safe_load(self.path.read_text())
                 if not isinstance(overlay, dict):
                     raise ValueError('YAML 根节点应为映射')
-                self.data = validate(merge(self.defaults, overlay))
+                base = copy.deepcopy(self.defaults)
+                if isinstance(overlay.get('camera'), dict):
+                    model = overlay['camera'].get('model', 'astra_pro_plus')
+                    base['camera'] = camera_defaults(base['camera'], model)
+                self.data = validate(merge(base, overlay))
             except (ValueError, TypeError, KeyError, yaml.YAMLError) as exc:
                 self.warning = '用户配置无效，已保留原文件并使用默认值：' + str(exc)
         if master_uri:
@@ -93,6 +110,16 @@ class ConfigManager:
         temporary.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False))
         temporary.replace(self.path)
         self.data = copy.deepcopy(data)
+
+    def camera_selection(self, model, data=None):
+        result = copy.deepcopy(self.data if data is None else data)
+        current = result['camera']
+        profiles = result.setdefault('camera_profiles', {})
+        profiles[current.get('model', 'astra_pro_plus')] = copy.deepcopy(current)
+        result['camera'] = merge(camera_defaults(self.defaults['camera'], model), profiles.get(model, {}))
+        result['camera']['model'] = model
+        result['camera']['name'] = CAMERA_MODELS[model]['name']
+        return validate(result)
 
     @staticmethod
     def resolve(value):

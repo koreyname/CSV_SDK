@@ -41,6 +41,10 @@ class SettingsWindow(QDialog):
                      ('visualization', 'depth_min', '深度显示下限（米）'), ('visualization', 'depth_max', '深度显示上限（米）'),
                      ('paths', 'logs', '日志目录')]),
         ]
+        if self.data['camera']['model'] == 'hp60c':
+            fields = groups[1][1]
+            fields[:] = [field for field in fields if field[1] not in ('device_id', 'rgb_camera_info_url', 'depth_camera_info_url')]
+            fields.insert(1, ('camera', 'fps', '请求帧率（实际频率见主界面）'))
         for title, fields in groups:
             page = QWidget()
             form = QFormLayout(page)

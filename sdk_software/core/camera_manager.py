@@ -7,6 +7,9 @@ class CameraManager(DeviceManager):
 
     def command(self):
         c = self.config
+        if c.get('model') == 'hp60c':
+            return ['roslaunch', 'sdk_cloud_converter', 'hp60c.launch',
+                    'camera:=' + c['namespace'], 'fps:=' + str(c['fps'])]
         return ['roslaunch', 'sdk_cloud_converter', 'camera.launch',
                 'camera:=' + c['namespace'], 'device_id:=' + c['device_id'],
                 'ir_mode:=' + str(c['ir_mode']),

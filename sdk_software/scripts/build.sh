@@ -19,6 +19,7 @@ env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 bash -c '
   catkin_make -C "$1/ros_ws" -j"$2" -l"$2" install \
     -DROS_EDITION=ROS1 -DPYTHON_EXECUTABLE=/usr/bin/python3 \
     -DCMAKE_BUILD_TYPE=Release -DCATKIN_ENABLE_TESTING=ON \
+    -DCATKIN_WHITELIST_PACKAGES= \
     -DCMAKE_INSTALL_PREFIX="$1/ros_ws/install" \
     "-DCMAKE_CXX_FLAGS=-ffile-prefix-map=$(dirname -- "$1")=/usr/src/korey-ros-sdk" \
     "-DCMAKE_C_FLAGS=-ffile-prefix-map=$(dirname -- "$1")=/usr/src/korey-ros-sdk" \

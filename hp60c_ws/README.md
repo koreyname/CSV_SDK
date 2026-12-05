@@ -39,9 +39,32 @@ cd /home/korey/my_work/ROS_SDK/hp60c_ws
 
 可通过`HP60C_BUILD_JOBS=4 ./build.sh`调整并行度。移动路径或换主机后应重新构建，不复制build/devel。启动入口根据脚本位置定位工作区，不依赖当前终端目录。
 
-`hp60c.launch`保留原厂双640×480、15fps、`color_pcl=false`、`pub_tfTree=true`。配置目录默认为`$(find ascamera)/configurationfiles`，HP60C选择`hp60c_v2_00_20230704_configEncrypt.json`；实际以日志`get file:`为准。
+单台HP60C只运行一套launch。`start_hp60c.sh`使用进程锁，并检查当前ROS master下的`/ascamera_hp60c`节点，重复启动会提示已有实例并退出。直接另开`roslaunch ascamera hp60c.launch`会绕过脚本保护，可能造成同名节点互相关闭、respawn反复重启和`uvc_open:Busy`，图像话题存在但没有消息。驱动已运行时，在另一个终端直接执行`rostopic hz /ascamera_hp60c/rgb0/image`即可。
+
+`hp60c.launch`和`hp60c_nodelet.launch`的帧率请求值按用户要求设为30fps，分辨率保持双640×480，`color_pcl=false`、`pub_tfTree=true`。30fps是请求参数，实际支持能力和输出帧率需实测确认。配置目录默认为`$(find ascamera)/configurationfiles`，HP60C选择`hp60c_v2_00_20230704_configEncrypt.json`；实际以日志`get file:`为准。
 
 设备权限规则仍保留在`src/ascamera/scripts/angstrong-camera.rules`，HP60C规则VID:PID为`3482:6723`。本次未安装规则；实际连接后需确认当前用户可访问设备。原厂ROS层配置/开流是多型号通用实现，launch名字不会替代运行时型号识别。
+
+### 已识别相机、有话题但 rqt 没有图像
+
+2026-12-05 实机连接后，驱动报`uvc_open:Access denied`和`open camera, ret: -82`。
+驱动在打开设备前就创建话题，因此`rostopic list`能列出图像话题仍可能没有帧。
+此时需检查`/dev/bus/usb`设备的读写权限；仅有`/dev/video*`权限不够。
+
+执行一次以下安装命令，安装仅匹配HP60C（`3482:6723`）的规则，赋予`plugdev`组读写权限及本地活动用户访问权限：
+
+```bash
+cd /home/korey/my_work/ROS_SDK/hp60c_ws
+sudo bash ./install_hp60c_udev.sh
+```
+
+脚本只重载udev规则并触发HP60C设备更新，不需要重启系统。当前用户需属于`plugdev`组或具有本地活动会话。规则生效后，重新运行`./start_hp60c.sh`；若原launch仍在运行，可用`rosnode kill /ascamera_hp60c`让`respawn=true`的launch重启相机节点。
+
+rqt_image_view选择`/ascamera_hp60c/rgb0/image`查看彩色图，或`/ascamera_hp60c/depth0/image_raw`查看深度图，传输方式使用`raw`。可用`rostopic hz /ascamera_hp60c/rgb0/image`检查是否持续收到图像；本型号的`mjpeg0/compressed`话题是否有帧取决于SDK开流支持。
+
+安装权限规则并重新启动后，2026-12-05 在当时15fps请求配置下，实测RGB（`bgr8`）和深度（`16UC1`）均为640×480，各收到119帧，约10.1fps；启动日志确认`camera opened`及`is_Registration 1`。该次结果保存在`logs/image_verification_20261205.json`，不代表后续30fps请求配置的输出帧率。
+
+随后按用户要求将普通节点和nodelet的请求帧率改为30fps，并更新运行参数、重启普通节点。驱动日志确认读取`set_fps 30`并调用双640×480@30fps设置；25秒订阅验证中，两路各收到331帧，到达帧率和消息时间戳帧率均约14.96Hz，尚未达到30Hz。结果保存在`logs/image_verification_fps30_20261205.json`，当前保留30fps请求配置。
 
 ## 话题和坐标系
 
@@ -80,7 +103,7 @@ catkin_test_results build/test_results
 
 ## 仍需实机确认
 
-- 相机目前不可连接，RGB-D采集、D2C实际状态、标定精度和时间同步未实测。
+- 2026-12-05 已验证RGB-D采集和D2C开启状态；像素对齐精度、标定精度和曝光时间同步仍未实测。
 - 加密配置的真实开关值不能由launch注释证明。启动需检查`get config info, ret 0, is_Registration 1`，再进行像素边缘对齐验证。
 - 原厂ROS驱动仍以回调时刻`ros::Time::now()`发布，未保留SDK原始ts/frameId；本次TF修复不解决曝光时间关联。
 - SDK R/T方向、轴约定、分辨率对应内参及RGB纠畸状态仍需厂家契约或实机确认；不得把本次修复等同于完成安装标定。

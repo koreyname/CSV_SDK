@@ -1,0 +1,11 @@
+{
+  "libasusb.so": "72e093f364d19fbd344febac316918abd59d9b2a7ebd97fbc0c78871629dd409",
+  "libalg_kunlun.so": "6a742a66d24f8d22820691fe9405fac1e1f31e9507dd4c8833aec17544e453a7",
+  "libjpeg.so": "b4056fa78d342bdcb161d93f75e15359f040bb637f8084a848e00c4ab1b99499",
+  "libasuvc.so": "5f8e3798bfa00dac550c47d0fbd699cbf612b84bd0dc58001fa91b3ee78c9eac",
+  "libturbojpeg.so": "414417f8b555d55e66f83e0d074596a0299ece0171207a249bf34bcbc1ff135f",
+  "libAngKondyorArith.so": "600a865dca2cb2e309c4d6d06ed621d7aa1f1147c854a0a266f349e5de0b928a",
+  "libAngstrongCameraSdk.so": "6f5181d045939d0a553cb5a0f3056ee1123eb9e6eab4d7e8393300eb9646ed91",
+  "libFilt.so": "2313e447a5abfd3a86ad8241a65ed536deac6c17ccdfd1a2ab3a78ebfa9dfbf6",
+  "libzmq.so": "6952b6e49ac55b06fdd42c73fbf2f326ef9bee7bf34bb35efce212f28f7d71a2"
+}

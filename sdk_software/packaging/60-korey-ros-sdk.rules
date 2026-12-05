@@ -2,3 +2,5 @@
 # Active local desktop users get a logind ACL; video-group users can use headless sessions.
 SUBSYSTEM=="usb", ATTR{idVendor}=="2bc5", ATTR{idProduct}=="050f", MODE="0660", GROUP="video", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTR{idVendor}=="2bc5", ATTR{idProduct}=="060f", MODE="0660", GROUP="video", TAG+="uaccess"
+# HP60C uses libusb and needs access to the USB device, not just /dev/video*.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="3482", ATTR{idProduct}=="6723", MODE="0660", GROUP="plugdev", TAG+="uaccess"

@@ -7,7 +7,7 @@
         <param name = "depth_height" type="int" value="480"/>
         <param name = "rgb_width" type="int" value="640"/>
         <param name = "rgb_height" type="int" value="480"/>
-        <param name = "fps" type="int" value="15"/>
+        <param name = "fps" type="int" value="30"/>
 
         <!-- usb bus number: -1 not specified-->
         <param name = "usb_bus_no" type="int" value="-1"/>

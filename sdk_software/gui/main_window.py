@@ -1,4 +1,5 @@
 import datetime
+import copy
 import html
 from pathlib import Path
 import shutil
@@ -6,10 +7,11 @@ import shutil
 from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtGui import QFont, QIcon
 from PyQt5.QtWidgets import (QApplication, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
-    QLabel, QMainWindow, QMessageBox, QPushButton, QScrollArea, QSplitter, QTextEdit,
+    QComboBox, QLabel, QMainWindow, QMessageBox, QPushButton, QScrollArea, QSplitter, QTextEdit,
     QVBoxLayout, QWidget)
 
 from core.config_manager import ROOT
+from core.camera_profiles import CAMERA_MODELS
 from core.device_manager import COLORS
 from core.ros_manager import RosManager
 from .camera_viewer import CameraViewer
@@ -31,7 +33,8 @@ QPushButton#primary:hover { background: #368cff; }
 QPushButton#primary:disabled { background: #203550; border-color: #2a466a; color: #6e8bae; }
 QPushButton#danger { color: #ffadb4; }
 QTextEdit, QPlainTextEdit { background: #0c1422; border: 1px solid #2a3951; border-radius: 6px; padding: 7px; font-family: monospace; }
-QLineEdit, QDoubleSpinBox, QSpinBox { background: #0f1b2d; border: 1px solid #3a4c69; border-radius: 5px; padding: 7px; selection-background-color: #2979e8; }
+QLineEdit, QDoubleSpinBox, QSpinBox, QComboBox { background: #0f1b2d; border: 1px solid #3a4c69; border-radius: 5px; padding: 7px; selection-background-color: #2979e8; }
+QComboBox QAbstractItemView { background: #192437; color: #dae5f4; selection-background-color: #2979e8; }
 QTabWidget::pane { border: 1px solid #2a3951; }
 QTabBar::tab { background: #192437; padding: 9px; }
 QTabBar::tab:selected { background: #2d4566; }
@@ -56,9 +59,9 @@ class DeviceCard(QFrame):
         self.setObjectName('card')
         layout = QVBoxLayout(self)
         layout.setContentsMargins(22, 20, 22, 20)
-        title = QLabel(name)
-        title.setObjectName('cardTitle')
-        layout.addWidget(title)
+        self.title = QLabel(name)
+        self.title.setObjectName('cardTitle')
+        layout.addWidget(self.title)
         description = QLabel(subtitle)
         description.setObjectName('muted')
         layout.addWidget(description)
@@ -88,7 +91,8 @@ class DeviceCard(QFrame):
         self.test_button = button('测试连接', test)
         for widget in (self.connect_button, self.disconnect_button, self.test_button):
             controls.addWidget(widget)
-        layout.addLayout(controls)
+        # Keep connect/disconnect visible above the scrollable stream details.
+        layout.insertLayout(4, controls)
 
     def set_state(self, state, process_running):
         self.state.setText('● ' + state['text'])
@@ -106,6 +110,7 @@ class MainWindow(QMainWindow):
         self.camera_view = None
         self.closing = False
         self.shutdown_complete = False
+        self.camera_switch_pending = False
         self.backend = RosManager(self.config, simulation)
         self.setWindowTitle('Korey ROS SDK · 传感器管理')
         self.setWindowIcon(QIcon(str(ROOT / 'packaging/icons/korey-ros-sdk.svg')))
@@ -122,7 +127,7 @@ class MainWindow(QMainWindow):
         title = QLabel('Korey ROS SDK')
         title.setObjectName('title')
         branding.addWidget(title)
-        subtitle = QLabel('传感器管理工作台  /  ROS Noetic  ·  v1.0.1  ·  by korey' + ('  ·  模拟数据' if simulation else ''))
+        subtitle = QLabel('传感器管理工作台  /  ROS Noetic  ·  v1.1.0  ·  by korey' + ('  ·  模拟数据' if simulation else ''))
         subtitle.setObjectName('muted')
         branding.addWidget(subtitle)
         header.addLayout(branding)
@@ -159,7 +164,7 @@ class MainWindow(QMainWindow):
         cards = QHBoxLayout(cards_widget)
         cards.setContentsMargins(0, 0, 0, 0)
         cards.setSpacing(18)
-        self.camera_card = DeviceCard('Astra Pro Plus', 'RGB-D 相机  ·  原始参数 / 原始时间戳',
+        self.camera_card = DeviceCard(self.config['camera']['name'], 'RGB-D 相机  ·  原始参数 / 原始时间戳',
             lambda: self.backend.submit('connect', 'camera'), lambda: self.backend.submit('disconnect', 'camera'),
             self.open_camera, [('rgb_status', 'RGB 发布'), ('depth_status', 'Depth 发布'),
             ('target', '目标帧率'), ('rgb_hz', 'RGB 实际接收频率'), ('depth_hz', 'Depth 实际接收频率'),
@@ -168,6 +173,17 @@ class MainWindow(QMainWindow):
         self.camera_card.connect_button.setText('连接相机')
         self.camera_card.disconnect_button.setText('断开相机')
         self.camera_card.test_button.setText('测试相机连接')
+        camera_choice = QHBoxLayout()
+        camera_choice.addWidget(QLabel('相机型号'))
+        self.camera_selector = QComboBox()
+        self.camera_selector.setObjectName('cameraModel')
+        for model, preset in CAMERA_MODELS.items():
+            self.camera_selector.addItem(preset['name'], model)
+        self.camera_selector.setCurrentIndex(self.camera_selector.findData(self.config['camera']['model']))
+        self.camera_selector.setToolTip('先断开相机，再切换型号' if not simulation else '模拟模式使用启动时选择的相机型号')
+        self.camera_selector.currentIndexChanged.connect(self.change_camera)
+        camera_choice.addWidget(self.camera_selector, 1)
+        self.camera_card.layout().insertLayout(2, camera_choice)
         self.lidar_card = DeviceCard('Livox MID-360S', 'LiDAR + IMU  ·  保留原始 CustomMsg',
             lambda: self.backend.submit('connect', 'lidar'), lambda: self.backend.submit('disconnect', 'lidar'),
             lambda: self.backend.submit('test_lidar'), [('lidar_status', '点云发布'), ('imu_status', 'IMU 发布'),
@@ -206,10 +222,42 @@ class MainWindow(QMainWindow):
         self.backend.log_line.connect(self.add_log)
         self.backend.status.connect(self.refresh)
         self.backend.device_detached.connect(self.detached)
+        self.backend.camera_changed.connect(self.camera_selected)
         self.backend.shutdown_done.connect(self.finished_shutdown)
         if config_manager.warning:
             self.add_log('WARN', config_manager.warning)
         self.backend.start()
+
+    def change_camera(self, index):
+        model = self.camera_selector.itemData(index)
+        if model == self.config['camera']['model']:
+            return
+        try:
+            selection = self.config_manager.camera_selection(model, self.config)
+        except Exception as exc:
+            self.add_log('ERROR', '无法选择相机：' + str(exc))
+            self.camera_selector.blockSignals(True)
+            self.camera_selector.setCurrentIndex(self.camera_selector.findData(self.config['camera']['model']))
+            self.camera_selector.blockSignals(False)
+            return
+        self.camera_switch_pending = True
+        self.camera_selector.setEnabled(False)
+        self.camera_card.connect_button.setEnabled(False)
+        self.backend.submit('select_camera', selection)
+
+    def camera_selected(self, selection):
+        self.camera_switch_pending = False
+        self.camera_selector.blockSignals(True)
+        self.camera_selector.setCurrentIndex(self.camera_selector.findData(selection['camera']['model']))
+        self.camera_selector.blockSignals(False)
+        if selection['accepted']:
+            data = copy.deepcopy(self.config_manager.data)
+            data['camera'] = copy.deepcopy(selection['camera'])
+            data['camera_profiles'] = copy.deepcopy(selection['camera_profiles'])
+            try:
+                self.config_manager.save(data)
+            except (OSError, ValueError) as exc:
+                self.add_log('WARN', '本次相机选择已生效，但无法保存：' + str(exc))
 
     def clear_log(self):
         self.log_widget.clear()
@@ -232,13 +280,18 @@ class MainWindow(QMainWindow):
         if self.closing:
             return
         streams, states = snapshot['streams'], snapshot['devices']
-        self.system_labels['version'].setText('版本\n1.0.1')
+        self.camera_card.title.setText(self.config['camera']['name'])
+        self.camera_selector.setEnabled(not self.backend.simulation and not self.camera_switch_pending
+                                        and states['camera']['state'] == 'disconnected' and 'camera' not in snapshot['processes'])
+        self.system_labels['version'].setText('版本\n1.1.0')
         self.system_labels['master'].setText('ROS Master\n' + ('在线 · ' + snapshot['master_owner'] if snapshot['master'] else '不可用'))
         self.system_labels['master'].setStyleSheet('color:' + ('#37ce9a' if snapshot['master'] else '#fa737d'))
         self.system_labels['environment'].setText('ROS 环境\n' + ('Noetic 就绪' if snapshot['environment'] else '等待初始化'))
         for key, card in (('camera', self.camera_card), ('lidar', self.lidar_card)):
             state = states[key]
             card.set_state(state, key in snapshot['processes'])
+            if key == 'camera' and self.camera_switch_pending:
+                card.connect_button.setEnabled(False)
             text = {'disconnected': '未连接', 'connecting': '正在连接', 'connected': '连接成功', 'partial': '数据异常', 'failed': '连接失败 / 丢失'}[state['state']]
             self.system_labels[key].setText(('相机' if key == 'camera' else '雷达') + '\n' + text)
             self.system_labels[key].setStyleSheet('color:' + COLORS[state['state']])
@@ -255,7 +308,8 @@ class MainWindow(QMainWindow):
             c[key + '_status'].setText(stream_status(key, 'camera'))
             c[key + '_hz'].setText('%.2f Hz' % streams[key]['hz'])
             c[key + '_size'].setText('%d × %d' % (streams[key]['width'], streams[key]['height']))
-        c['target'].setText('%.1f Hz' % self.config['camera']['expected_frequency'])
+        c['target'].setText('%.1f Hz' % (self.config['camera']['fps'] if self.config['camera']['model'] == 'hp60c'
+                                        else self.config['camera']['expected_frequency']))
         c['info'].setText('RGB %s / Depth %s' % tuple('已收到' if streams[k]['age'] <= self.config['camera']['message_timeout'] else '未收到' for k in ('rgb_info', 'depth_info')))
         c['stamp'].setText(streams['rgb']['stamp'] + ' / ' + streams['depth']['stamp'])
         c['received'].setText(self.received(max((streams['rgb'], streams['depth']), key=lambda d: d['received'])))

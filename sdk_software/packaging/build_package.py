@@ -13,6 +13,8 @@ import shutil
 import subprocess
 import tempfile
 
+import yaml
+
 ROOT = Path(__file__).resolve().parent.parent
 PREFIX = Path('/opt/korey-ros-sdk')
 
@@ -27,6 +29,10 @@ def copy(source, target):
 
 
 def main():
+    control_text = (ROOT / 'packaging/DEBIAN/control').read_text()
+    version = re.search(r'^Version: (.+)$', control_text, re.M)[1].strip()
+    if yaml.safe_load((ROOT / 'config/sdk_config.yaml').read_text())['application']['version'] != version:
+        raise RuntimeError('Application version does not match DEB control version')
     dist = ROOT / 'dist'
     dist.mkdir(exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix='deb-stage-', dir=ROOT / 'build'))
@@ -47,6 +53,7 @@ def main():
             str(ROOT / 'ros_ws/install'): str(PREFIX / 'ros_ws/install'),
             str(ROOT / 'ros_ws/devel'): str(PREFIX / 'ros_ws/install'),
             str(ROOT / 'ros_ws/src/astra_camera'): str(PREFIX / 'ros_ws/install/share/astra_camera'),
+            str(ROOT / 'ros_ws/src/ascamera'): str(PREFIX / 'ros_ws/install/share/ascamera'),
             str(ROOT / 'ros_ws/src/livox_ros_driver2'): str(PREFIX / 'ros_ws/install/share/livox_ros_driver2'),
             str(ROOT / 'ros_ws/src/sdk_cloud_converter'): str(PREFIX / 'ros_ws/install/share/sdk_cloud_converter'),
         }
@@ -88,6 +95,7 @@ def main():
         debian.mkdir()
         (debian / 'control').write_text('Source: korey-ros-sdk\nSection: science\nPriority: optional\nMaintainer: korey <korey@example.com>\n\nPackage: korey-ros-sdk\nArchitecture: amd64\nDescription: sensor manager\n')
         command = ['dpkg-shlibdeps', '--ignore-missing-info', '-O', '-l' + str(install / 'lib'),
+                   '-l' + str(install / 'lib/ascamera'),
                    '-l/opt/ros/noetic/lib'] + ['-e' + str(path) for path in elf]
         result = subprocess.run(command, cwd=stage, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         (ROOT / 'build/shlibdeps.log').write_text(result.stdout + result.stderr)
@@ -117,14 +125,14 @@ def main():
             if path.is_file() and not path.is_symlink() and 'DEBIAN' not in path.relative_to(stage).parts:
                 md5s.append(hashlib.md5(path.read_bytes()).hexdigest() + '  ' + str(path.relative_to(stage)))
         (stage / 'DEBIAN/md5sums').write_text('\n'.join(md5s) + '\n')
-        package = dist / 'korey-ros-sdk_1.0.1_amd64.deb'
+        package = dist / ('korey-ros-sdk_' + version + '_amd64.deb')
         subprocess.run(['dpkg-deb', '--root-owner-group', '--build', str(stage), str(package)], check=True)
         dependencies = [d.strip() for d in re.search(r'^Depends: (.+)$', control.read_text(), re.M)[1].split(',')]
         versions = {}
         for name in sorted(set(re.split(r'\s|\|', d)[0] for d in dependencies)):
             query = subprocess.run(['dpkg-query', '-W', '-f=${Version}', name], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             versions[name] = query.stdout if query.returncode == 0 else None
-        (dist / 'dependencies.json').write_text(json.dumps({'version': '1.0.1', 'build_system': 'Ubuntu 20.04 amd64',
+        (dist / 'dependencies.json').write_text(json.dumps({'version': version, 'build_system': 'Ubuntu 20.04 amd64',
             'depends': dependencies, 'installed_versions': versions}, indent=2, ensure_ascii=False) + '\n')
         digest = hashlib.sha256(package.read_bytes()).hexdigest()
         (dist / 'SHA256SUMS').write_text(digest + '  ' + package.name + '\n')

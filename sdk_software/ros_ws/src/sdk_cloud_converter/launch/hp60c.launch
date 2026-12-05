@@ -1,0 +1,20 @@
+<launch>
+  <arg name="camera" default="ascamera_hp60c"/>
+  <arg name="fps" default="30"/>
+  <arg name="argPath" default="$(find ascamera)/configurationfiles"/>
+  <node pkg="ascamera" name="$(arg camera)" type="ascamera_node" respawn="true" output="screen">
+    <!-- Keep vendor JPEG/USB libraries private to this driver process. -->
+    <env name="LD_LIBRARY_PATH" value="$(find ascamera)/../../lib/ascamera:$(optenv LD_LIBRARY_PATH)"/>
+    <param name="depth_width" type="int" value="640"/>
+    <param name="depth_height" type="int" value="480"/>
+    <param name="rgb_width" type="int" value="640"/>
+    <param name="rgb_height" type="int" value="480"/>
+    <param name="fps" type="int" value="$(arg fps)"/>
+    <param name="usb_bus_no" type="int" value="-1"/>
+    <param name="usb_path" type="str" value="null"/>
+    <param name="confiPath" type="str" value="$(arg argPath)"/>
+    <param name="color_pcl" type="bool" value="false"/>
+    <param name="pub_mono8" type="bool" value="false"/>
+    <param name="pub_tfTree" type="bool" value="true"/>
+  </node>
+</launch>

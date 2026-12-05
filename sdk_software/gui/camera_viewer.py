@@ -51,7 +51,7 @@ class CameraViewer(QDialog):
     def __init__(self, backend, config, parent=None):
         super().__init__(parent)
         self.backend = backend
-        self.setWindowTitle('Astra Pro Plus · RGB-D 实时测试')
+        self.setWindowTitle(backend.config['camera']['name'] + ' · RGB-D 实时测试')
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.resize(1320, 650)
         self.cache = {}

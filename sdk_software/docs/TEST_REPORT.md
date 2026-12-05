@@ -79,3 +79,24 @@ QT_QPA_PLATFORM=offscreen python3 tests/integration_depth_runtime.py \
 ```
 
 最后一项需要 bubblewrap、X11/OpenGL 和已连接的真实设备；模拟可省略 --hardware。测试中仅停止脚本自己创建的任务。原外部会话的首次接管经过用户明确授权，后续外部复用检查使用测试自己创建的 CLI 会话。
+
+## HP60C 集成验证（2026-12-05）
+
+本次增加主界面型号选择，将相邻hp60c_ws的普通ascamera节点接入软件独立install space；沿用已有TF修复、加密配置、图像话题与原始时间戳。没有将10/15Hz实际输出标为30Hz。
+
+- 独立编译与安装通过；HP60C可执行文件和9个厂商共享库安装于`ros_ws/install/lib/ascamera`，配置安装于`share/ascamera/configurationfiles`。厂商库未加入GUI公共库目录，`ldd`无缺失项；复制的CameraPublisher.cpp与hp60c_ws源文件逐字节一致。
+- 21项单元/进程回归通过，涵盖旧Astra配置兼容、型号独立设置持久化、HP60C原生话题、请求帧率校验、旧图像/订阅清理、活动连接禁止换型号、外部HP60C节点识别及既有深度格式处理。
+- 真实HP60C的26项GUI/ROS检查通过：界面选择与保存、软件自有驱动连接、RGB/Depth持续有效、双图预览、uint16原始深度保留、断开释放、切回Astra话题再切回HP60C、重连、重复连接不创建第二个驱动、外部驱动复用与分离、关闭软件保留外部驱动。测试使用独立Master，结束后测试自身的驱动和Master全部退出。报告：`tests/artifacts/hp60c-final/hardware.json`。
+- 实测双640×480，RGB约14.90Hz、Depth约14.90Hz；请求参数30fps，RGB/Depth内参消息持续收到，无数据错误或无效深度报警。未据此认定硬件上限。
+- 原有Astra话题模式的完整模拟GUI回归通过，覆盖RGB/Depth、LiDAR/IMU、原始图像保存、失流检测及退出清理；此项不代表重新实测了Astra硬件。报告：`tests/artifacts/hp60c-astra-final/simulation.json`。
+
+复现实机验证（须已释放HP60C）：
+
+```bash
+cd /path/to/sdk_software
+source /opt/ros/noetic/setup.bash
+source ros_ws/install/setup.bash
+PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" /usr/bin/python3 tests/integration_hp60c.py --hardware
+```
+
+本次完成源码与install space集成，未重打包或覆盖现有dist下的旧DEB。运行入口为`./scripts/run.sh`。

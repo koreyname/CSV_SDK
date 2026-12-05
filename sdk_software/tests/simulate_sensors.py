@@ -24,14 +24,18 @@ def main():
     parser.add_argument('--pc2', action='store_true')
     parser.add_argument('--depth32', action='store_true')
     parser.add_argument('--wrong-type', action='store_true')
+    parser.add_argument('--rgb-topic', default='/camera/rgb/image_rect_color')
+    parser.add_argument('--depth-topic', default='/camera/depth_registered/image_raw')
+    parser.add_argument('--rgb-info-topic', default='/camera/rgb/camera_info')
+    parser.add_argument('--depth-info-topic', default='/camera/depth/camera_info')
     args = parser.parse_args(rospy.myargv()[1:])
     rospy.init_node('sdk_SIMULATION', anonymous=True)
     rospy.logwarn('SIMULATION ONLY: synthetic RGB/Depth/CustomMsg/IMU; no real hardware validation')
     publishers = {
-        'rgb': rospy.Publisher('/camera/rgb/image_rect_color', Image, queue_size=1),
-        'depth': rospy.Publisher('/camera/depth_registered/image_raw', Image, queue_size=1),
-        'rgb_info': rospy.Publisher('/camera/rgb/camera_info', CameraInfo, queue_size=1),
-        'depth_info': rospy.Publisher('/camera/depth/camera_info', CameraInfo, queue_size=1),
+        'rgb': rospy.Publisher(args.rgb_topic, Image, queue_size=1),
+        'depth': rospy.Publisher(args.depth_topic, Image, queue_size=1),
+        'rgb_info': rospy.Publisher(args.rgb_info_topic, CameraInfo, queue_size=1),
+        'depth_info': rospy.Publisher(args.depth_info_topic, CameraInfo, queue_size=1),
         'lidar': rospy.Publisher('/livox/lidar', String if args.wrong_type else PointCloud2 if args.pc2 else CustomMsg, queue_size=1),
         'imu': rospy.Publisher('/livox/imu', Imu, queue_size=1),
     }

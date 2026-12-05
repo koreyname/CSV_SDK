@@ -5,6 +5,7 @@
 | 随包组件 | 本地来源 | 许可文件 |
 |---|---|---|
 | Astra ROS driver 1.0.5 | ROS_SDK/ros_astra_camera | Apache-2.0，astra-camera.txt |
+| HP60C ROS driver / Angstrong运行库 | ROS_SDK/hp60c_ws/src/ascamera | ROS包声明GPLv2；厂商二进制来源哈希见hp60c-binaries.json |
 | MID360S Livox ROS driver 1.0.0 / CustomMsg | ROS_SDK/livox_ros_driver2 | MIT，livox-driver.txt |
 | Livox SDK2 | ROS_SDK/MID360S/Livox_SDK2 | MIT，livox-sdk2.txt |
 | spdlog / fmt / FastCRC | SDK2/3rdparty | 各自许可文件随包保留 |

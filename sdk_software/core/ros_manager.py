@@ -1,5 +1,6 @@
 """All XML-RPC, process work and image conversion run outside the Qt GUI thread."""
 import datetime
+import copy
 import json
 import os
 from pathlib import Path
@@ -19,7 +20,7 @@ from PyQt5.QtCore import QThread, pyqtSignal
 import yaml
 
 from .camera_manager import CameraManager
-from .config_manager import ConfigManager
+from .config_manager import ConfigManager, validate
 from .depth_image import depth_array
 from .lidar_manager import LidarManager
 from .process_manager import ProcessManager
@@ -39,6 +40,7 @@ class RosManager(QThread):
     images_ready = pyqtSignal(object)
     shutdown_done = pyqtSignal()
     device_detached = pyqtSignal(str)
+    camera_changed = pyqtSignal(object)
 
     def __init__(self, config, simulation=False):
         super().__init__()
@@ -165,8 +167,34 @@ class RosManager(QThread):
         if key == 'camera':
             topics = (self.config[key]['rgb_topic'], self.config[key]['depth_topic'])
             known = '/' + self.config[key]['namespace'] + '/'
-            return any(self.publishers.get(t) for t in topics) or any(n.startswith(known) and ('driver' in n or 'astraplus' in n) for n in self.nodes)
+            return (any(self.publishers.get(t) for t in topics)
+                    or '/' + self.config[key]['namespace'] in self.nodes
+                    or any(n.startswith(known) and ('driver' in n or 'astraplus' in n) for n in self.nodes))
         return any(self.publishers.get(self.config[key][t]) for t in ('lidar_topic', 'imu_topic')) or any('livox_lidar_publisher' in n for n in self.nodes)
+
+    def select_camera(self, selection):
+        device = self.devices['camera']
+        accepted = not device.requested and not self.processes.active('camera')
+        if accepted:
+            validate(selection)
+            for key in ('rgb', 'depth', 'rgb_info', 'depth_info'):
+                old = self.subscribers.pop(key, None)
+                if old:
+                    old[0].unregister()
+            self.monitor.reset(('rgb', 'depth', 'rgb_info', 'depth_info'))
+            self.image_cache.clear()
+            self.seen_images = {'rgb': 0, 'depth': 0}
+            self.config['camera'] = copy.deepcopy(selection['camera'])
+            self.config['camera_profiles'] = copy.deepcopy(selection['camera_profiles'])
+            self.devices['camera'] = CameraManager(self.config['camera'], self.config['monitor']['minimum_messages'])
+            self.device_detached.emit('camera')
+            self.log('INFO', '已选择相机：' + self.config['camera']['name'])
+        else:
+            self.log('WARN', '请先断开相机，等待驱动退出后再切换型号')
+        self.camera_changed.emit(dict(accepted=accepted, camera=copy.deepcopy(self.config['camera']),
+                                     camera_profiles=copy.deepcopy(self.config.get('camera_profiles', {}))))
+        if accepted:
+            self.graph()
 
     def update_subscriptions(self):
         if not self.initialized:
@@ -333,7 +361,9 @@ class RosManager(QThread):
             self.images_ready.emit(dict(self.image_cache))
 
     def dispatch(self, action, value):
-        if action in ('connect', 'disconnect'):
+        if action == 'select_camera':
+            self.select_camera(value)
+        elif action in ('connect', 'disconnect'):
             (self.connect_device if action == 'connect' else self.disconnect_device)(value)
         elif action == 'connect_all':
             for key in self.devices:
@@ -394,7 +424,7 @@ class RosManager(QThread):
         os.environ['ROS_MASTER_URI'] = environment['ROS_MASTER_URI']
         os.environ['ROS_LOG_DIR'] = environment['ROS_LOG_DIR']
         self.processes = ProcessManager(self.log, environment)
-        self.log('INFO', 'Korey ROS SDK 1.0.1 · ' + ('模拟测试模式' if self.simulation else '真实设备模式'))
+        self.log('INFO', 'Korey ROS SDK 1.1.0 · ' + ('模拟测试模式' if self.simulation else '真实设备模式'))
         try:
             if self.simulation and self.probe():
                 raise RuntimeError('模拟模式需要未使用的独立 Master 地址；拒绝向已有 Master 发布合成数据')
@@ -404,7 +434,10 @@ class RosManager(QThread):
                 if self.simulation:
                     import sys
                     from .config_manager import ROOT
-                    self.processes.start('simulation', [sys.executable, str(ROOT / 'tests/simulate_sensors.py')])
+                    command = [sys.executable, str(ROOT / 'tests/simulate_sensors.py')]
+                    for key in ('rgb_topic', 'depth_topic', 'rgb_info_topic', 'depth_info_topic'):
+                        command.extend(['--' + key.replace('_', '-'), self.config['camera'][key]])
+                    self.processes.start('simulation', command)
             while not self.closing.is_set():
                 try:
                     for _ in range(20):
