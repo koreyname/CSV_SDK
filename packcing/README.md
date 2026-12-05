@@ -2,27 +2,29 @@
   <img src="assets/korey-3dgs.svg" alt="korey_3DGS" width="144" height="144">
   <h1>korey_3DGS</h1>
   <p><strong>多传感器融合定位 · 彩色稠密三维重建</strong></p>
-  <p><a href="./korey-3dgs_2.0.1_amd64.deb">下载 v2.0.1 安装包</a> · <a href="#安装与升级">安装与升级</a> · <a href="#运行软件">运行软件</a> · <a href="#参数修改">参数修改</a> · <a href="#版本更新记录">版本更新记录</a></p>
+  <p><a href="https://github.com/koreyname/3DGS/tree/v3.0.1-build1">v3.0.1 源码</a> · <a href="#安装与升级">安装与升级</a> · <a href="#运行软件">运行软件</a> · <a href="#参数修改">参数修改</a> · <a href="#版本更新记录">版本更新记录</a></p>
 </div>
 
-korey_3DGS 支持实时采集与 ROS Bag 离线重建。2.0.1 提供 **VSLAM / LIDAR 双模式**：VSLAM 使用 RGB-D + MID360 IMU 完成视觉建图；LIDAR 使用 FAST-LIO2、LIO-SAM 或离线 FAST-LIO2 + STD 定位，结合 RGB-D 生成彩色稠密地图。两种模式均可保存数据库、点云、关键帧与轨迹。
+korey_3DGS 支持实时采集与 ROS Bag 离线重建。3.0.1 提供 **VSLAM / LIDAR 双模式**：VSLAM 使用 RGB-D + MID360 IMU 完成视觉建图；LIDAR 使用 FAST-LIO2、LIO-SAM 或离线 FAST-LIO2 + STD 定位，结合 RGB-D 生成彩色稠密地图。两种模式均可保存数据库、点云、关键帧与轨迹。
 
 | 项目 | 说明 |
 | --- | --- |
-| 当前版本 | **2.0.1** |
-| 版本日期 | 2026-12-04 |
+| 当前版本 | **3.0.1** |
+| 版本日期 | 2026-12-05 |
 | 适用系统 | Ubuntu 20.04 · amd64 / x86_64 · ROS Noetic |
 | 输入方式 | Live 实时采集 / ROS Bag 离线回放 |
 | 建图模式 | VSLAM 视觉建图 / LIDAR 激光定位与重建 |
-| 重建场景 | 小物体、大物体、室内环境 |
-| 本版更新 | 双模式入口、RGB-D + IMU 视觉建图、模式配准与回环分工、重复 TF 修复、默认点云距离调整 |
+| 重建场景 | 小物体、大物体、室内环境、自定义参数建图 |
+| 本版更新 | 常用设置表单、自定义建图、YAML 自动刷新、统一输出目录、立即取消及 LIO-SAM 初始化补丁 |
 
 ## 发布文件
 
+Git 仓库提供源码与标签，下列文件由 `bash packaging/build_deb.sh` 生成到发布目录。应用版本为 3.0.1；构建修复标签为 `v3.0.1-build1`。
+
 | 文件 | 用途 |
 | --- | --- |
-| [korey-3dgs_2.0.1_amd64.deb](./korey-3dgs_2.0.1_amd64.deb) | 安装或升级桌面软件 |
-| [korey-3dgs_2.0.1_sources.tar.xz](./korey-3dgs_2.0.1_sources.tar.xz) | 本版本对应构建源码，包含算法修改、Ceres 源码及许可证；独立构建步骤见归档根目录 `SOURCE_BUILD.md` |
+| `korey-3dgs_3.0.1_amd64.deb` | 安装或升级桌面软件 |
+| `korey-3dgs_3.0.1_sources.tar.xz` | 本版本对应构建源码，包含算法修改、Ceres 源码及许可证；独立构建步骤见归档根目录 `SOURCE_BUILD.md` |
 | [dependencies.json](./dependencies.json) | 本次构建的运行依赖及版本记录 |
 | [SHA256SUMS](./SHA256SUMS) | 本版本安装包、源码归档、README 和图标的完整性校验 |
 
@@ -36,7 +38,7 @@ korey_3DGS 支持实时采集与 ROS Bag 离线重建。2.0.1 提供 **VSLAM / L
 
 ```bash
 sudo apt update
-sudo apt install ./korey-3dgs_2.0.1_amd64.deb
+sudo apt install ./korey-3dgs_3.0.1_amd64.deb
 ```
 
 从 1.1.x 升级时，先退出软件，再执行上述命令；升级后重新启动，在加载页选择 VSLAM 或 LIDAR。VSLAM 新增的 `rtabmap_odom`、`imu_filter_madgwick` 已纳入运行依赖声明，由 APT 处理。
@@ -47,26 +49,24 @@ sudo apt install ./korey-3dgs_2.0.1_amd64.deb
 sha256sum -c SHA256SUMS
 ```
 
-安装后可核对版本，输出应为 `2.0.1`：
+安装后可核对版本，输出应为 `3.0.1`：
 
 ```bash
 dpkg-query -W -f='${Version}\n' korey-3dgs
 ```
 
-升级前，可在“高级配置”中使用“导出完整 YAML”备份设置。升级保留用户配置和已有地图；缺少的 `vslam` 配置自动补齐，视觉模式的重建偏好单独保存。已有距离过滤等个人设置优先，需要采用新默认值时，先备份，再选择“恢复项目默认值”并保存，或按下方更新记录逐项调整。LIDAR 的 RTAB-Map 视觉回环和全局优化固定关闭，旧配置或覆盖项不能重新启用。
+升级前可直接复制用户配置文件备份。源码版启动和开始新任务前自动读取最新 YAML：源文件后续修改的字段优先，其余界面设置保留。旧完整快照首次自动备份为 `settings.before-yaml-refresh-*.yaml`，按当前 YAML 迁移，无需恢复默认。已有地图保留。LIDAR 的 RTAB-Map 视觉回环和全局优化固定关闭，LIO-SAM / STD 自身回环与优化独立控制。
 
-### 从官方 Git 仓库更新
-
-已克隆 `koreyname/CSV_SDK` 的用户，可以在仓库根目录执行：
+### 从 Git 仓库获取 3.0.1
 
 ```bash
-cd "$HOME/my_work/ROS_SDK"
-bash update
+git clone https://github.com/koreyname/3DGS.git korey_3DGS
+cd korey_3DGS
+git switch --detach v3.0.1-build1
+./scripts/korey-3dgs
 ```
 
-脚本拉取官方 `origin/main`，选取 `packcing/` 中已提交的本机架构最新 DEB，核对包信息和 SHA256，再通过 APT 安装；相同版本会重新安装。安装时按提示输入 sudo 密码。`bash update --check` 会拉取并校验发布文件，只显示版本，不安装软件。
-
-当前须位于 `main` 分支，且工作区没有未提交修改或未跟踪文件。分支冲突、校验失败或已安装版本更高时会停止并提示。维护者需先将新版发布文件提交并推送到官方仓库，其他主机才能获取更新。
+持续跟踪主分支时使用 `git switch main` 与 `git pull --ff-only origin main`。源码运行需要 README 中列出的 ROS / 算法依赖；LIO-SAM 补丁见仓库 `patches/README.md`。Git 源码更新与 APT 安装包升级分别执行，版本号统一从 `package.xml` 读取。
 
 ## 运行软件
 
@@ -119,7 +119,7 @@ VSLAM 仍需 MID360 及驱动提供 IMU。它采用视觉为主、IMU 辅助的�
 
 1. 在“输入模式”选择 **Live · 实时建图**。
 2. 设备已运行时，选择“接入已运行的设备”，填写设备使用的 ROS Master 地址并检查输入。
-3. 需要由软件启动设备时，选择“由 GUI 启动设备”；本机须已准备可用的 Astra、Livox 驱动，并在高级配置中设置相机与雷达连接参数。
+3. 需要由软件启动设备时，选择“由 GUI 启动设备”；本机须已准备可用的 Astra、Livox 驱动，并由开发人员在配置文件中设置相机与雷达连接参数。
 4. 输入检查通过后，选择输出、定位后端和场景，点击“开始建图”。结束时点击“停止并保存”，等待保存与导出完成。高分辨率地图的导出可能持续数分钟，显示“导出”时请等待最终任务结果。
 
 接入已有设备时，停止任务会保留外部设备运行。暂停、继续和回放倍率仅用于 Bag 模式。
@@ -128,7 +128,7 @@ Live 支持 VSLAM；LIDAR 模式下请使用 FAST-LIO2 或 LIO-SAM。FAST-LIO2 +
 
 ### 输入数据要求
 
-Live 和 Bag 按所选建图模式检查输入，话题名称可在“高级配置 → sensors → topics”中修改。VSLAM 需要以下表格中的 IMU、RGB、配准深度及相机内参；LIDAR 彩色重建还需要 LiDAR 点云。FAST-LIO2 + STD 关闭 RGB-D 重建时只检查 LiDAR 与 IMU。
+Live 和 Bag 按所选建图模式检查输入，话题名称由开发人员在传感器配置文件中修改。VSLAM 需要以下表格中的 IMU、RGB、配准深度及相机内参；LIDAR 彩色重建还需要 LiDAR 点云。FAST-LIO2 + STD 关闭 RGB-D 重建时只检查 LiDAR 与 IMU。
 
 | 数据 | 默认话题 | 消息类型 |
 | --- | --- | --- |
@@ -142,7 +142,7 @@ Live 和 Bag 按所选建图模式检查输入，话题名称可在“高级配�
 
 ### 查看结果
 
-默认结果位置为 `~/maps/korey_3DGS/<任务名称>_<时间戳>/`，可在主界面修改。每次任务使用独立目录。
+默认结果位置为 `~/maps/korey_3DGS/<任务名称>_<时间戳>/`，可在主界面“保存目录”或“设置 → 常用设置”中修改。两处使用同一设置，保存设置后立即同步到主界面；主界面更换目录后在开始任务时写回 YAML，重启后也会沿用。每次任务使用独立目录。
 
 RGB-D 重建的常用输出如下：
 
@@ -173,11 +173,13 @@ FAST-LIO2 + STD 还会在任务目录保存：
 
 ## 参数修改
 
+源码版主窗口、运行日志和保存／导出进度窗口提供“立即取消”，点击后终止当前任务进程树，不等待保存或导出。结果为“已取消”，未完成文件保留且可能不完整。原“停止并保存”继续用于正常收尾；外部设备和其他任务不受影响。
+
 ### 常用选项
 
 优先在主界面设置输入模式、定位后端、场景、输出格式、回放参数和重建开关。
 
-下表默认值以 2.0.1 随附配置为准；已有用户配置和手动选择的选项优先，模式规则会在配置合并后应用。
+下表默认值以随附配置为准；源 YAML 后续修改优先于旧缓存，当前界面手动选择用于本次任务，模式规则在合并后应用。
 
 | 选项 | 说明 |
 | --- | --- |
@@ -191,78 +193,34 @@ FAST-LIO2 + STD 还会在任务目录保存：
 | LiDAR 点云参与局部地图构建 | 仅 LIDAR 可用，默认关闭；与 ICP 扫描输入单独控制 |
 | 输出格式 | 默认数据库与 PLY，可选择 PCD、PLY + PCD 或仅数据库 |
 
-### 高级配置
+### 可视化常用设置
 
-点击窗口上方 **“高级配置”**，在对应页签编辑参数，然后点击“保存”。保存时会检查 YAML 格式和参数约束。
+点击 **“设置”**，通过表单修改常用参数。原完整 YAML 编辑入口已移除，完整参数由开发人员维护配置文件。
 
-| 页签 | 修改内容 |
+| 页签 | 内容 |
 | --- | --- |
-| `system` | 系统选项、配置引用和最终覆盖项 `overrides` |
-| `sensors` | 输入话题、相机模式、雷达连接、坐标帧与时间偏移 |
-| `extrinsics` | 相机—LiDAR、LiDAR—IMU 安装外参 |
-| `fastlio` / `liosam` | 对应定位后端参数 |
-| `std` | STD 同步、回环、历史位姿优化及场景配置路径 |
-| `vslam` | 视觉里程计、MID360 IMU 单位换算与同步参数 |
-| `rtabmap` | RGB-D 同步、建图与地图导出参数 |
-| `small_object` / `large_object` / `indoor_scene` | 对应场景的关键帧阈值和点云采样参数 |
+| 常用设置 | 保存目录、在线建图距离范围、离线导出距离范围；最大距离 0 表示不限制。 |
+| 安装外参 | cam2lidar、lidar2imu 两组 XYZ（米）和 RPY（弧度），卡片显示父 ← 子坐标系方向。 |
+| 自定义建图 | 从预设复制初值，并调节 9 项关键帧及点云采样参数。 |
 
-话题映射示例：在 `sensors` 页签修改现有 `topics` 分组，保留其他设置。
+主界面“重建场景”新增“自定义参数建图”，选中后可点击旁边的“调节参数”。9 项参数为检测频率、平移阈值、旋转阈值、图像前置降采样、数据库图像降采样、在线深度降采样、在线体素、导出体素与导出深度降采样。编辑后自动选择自定义场景，不修改原有三个预设。
 
-```yaml
-topics:
-  lidar: /livox/lidar
-  imu: /livox/imu
-  rgb: /camera/rgb/image_raw
-  depth: /camera/depth/image_raw
-  camera_info: /camera/rgb/camera_info
-```
-
-`time_offsets` 的单位为秒，默认均为 `0.0`；有时间标定结果时再调整。安装外参的平移单位为米，RPY 单位为弧度；`T_parent_child` 将 child 坐标转换到 parent 坐标，旋转顺序为 `Rz(yaw) × Ry(pitch) × Rx(roll)`。设备安装方式变化后，应使用对应的标定结果。
-
-VSLAM 的 MID360 原始 IMU 默认把加速度从 g 换算为 m/s²（`vslam → imu → acceleration_scale: 9.80665`），角速度比例为 `1.0`。如果输入 IMU 已使用 m/s²，将加速度比例改为 `1.0`，避免重复换算；更换设备后也需核对相机—IMU 外参。
-
-### 场景参数
-
-2.0.1 的默认 RGB-D 场景参数如下。在线体素和导出体素表示采样间距；这些数值用于 RTAB-Map 彩色重建，STD 激光地图使用自己的场景参数。
-
-| 场景 | 关键帧检测率 | 平移阈值 | 旋转阈值 | 在线体素 | 导出体素 |
-| --- | --- | --- | --- | --- | --- |
-| 小物体 | 5 Hz | 0.01 m | 0.02 rad | 5 mm | 2 mm |
-| 大物体 | 5 Hz | 0.05 m | 0.03 rad | 10 mm | 5 mm |
-| 室内环境 | 3 Hz | 0.10 m | 0.05 rad | 30 mm | 20 mm |
-
-例如，在 `small_object` 页签中调整：
-
-```yaml
-rtabmap:
-  core:
-    Rtabmap/DetectionRate: 5.0
-    RGBD/LinearUpdate: 0.01
-    RGBD/AngularUpdate: 0.02
-    Grid/CellSize: 0.005
-  export:
-    voxel: 0.002
-    decimation: 1
-```
-
-较小的关键帧阈值和体素会增加数据量与计算开销。参数按“公共配置 → 所选场景 → `system.overrides`”应用；主界面中的同类选项以当前界面选择为准。修改后未生效时，检查所选场景和 `overrides`。
-
-### 点云距离过滤
-
-2.0.1 的公共 `rtabmap` 配置采用以下距离范围，可按实际目标与相机能力调整：
-
-| 参数 | 默认值 | 用途 |
-| --- | --- | --- |
-| `core → Grid/RangeMin` / `Grid/RangeMax` | `0.2` / `4.0` m | 在线 RGB-D 局部地图的距离过滤 |
-| `export → min_range` / `max_range` | `0.2` / `2.0` m | 最终导出点云的距离过滤 |
-
-距离范围不代表相机测量精度。需要保留更远的室内结构时，提高导出 `max_range`；已有用户配置不会自动采用这些新默认值。
-
-### 配置保存与迁移
-
-用户配置保存在 `~/.config/korey_3dgs/settings.yaml`。高级配置支持保存、导出完整 YAML、导入 YAML 和恢复默认值。旧配置缺少 `vslam` 页签时自动补齐，视觉模式的重建偏好单独保存，保留原有 LIDAR 设置。迁移到另一台电脑后，核对设备连接、文件路径、话题映射及安装外参。每次任务另存配置快照，后续修改不会改变已有任务记录。
+保存后用于新任务，源 YAML 未变更的设置重启后保留；取消不写入。外参保留未修改值的原始精度。用户配置位于 `~/.config/korey_3dgs/settings.yaml`，记录界面设置及来源基线；开发人员维护项目 `config/*.yaml`。启动、打开设置和新任务开始前读取最新源文件，变更字段及其相关旧 overrides 自动刷新。源 YAML 无效时提示错误。每个任务另存完整快照。
 
 ## 版本更新记录
+
+### 3.0.1 构建修复 · 2026-12-05
+
+- 暂存源码补齐 `patches/`，新增与 CMake 安装清单一致的资源安装回归。
+- 新装软件未选 Bag 时可以正常加载界面，任务启动仍校验输入。
+- 版本号仍为 3.0.1，源码使用 `main` 或 `v3.0.1-build1`；原标签不移动。
+
+### 3.0.1 · 2026-12-05
+
+- 合入当前本地修复：可视化设置、自定义场景、自动加载 YAML、统一保存目录和立即取消。
+- LIDAR 隐藏 RTAB-Map 全局优化，保留 LIO-SAM / STD 自身回环与优化。
+- 提供 LIO-SAM 六轴重力初始化补丁与静止录制提示。
+- Git 提供源码，DEB 通过构建脚本生成；验证范围见仓库 `docs/releases/3.0.1.md`。
 
 ### 2.0.1 · 2026-12-04
 
