@@ -50,6 +50,10 @@ cd /path/to/sdk_software
 
 HP60C使用原生`/ascamera_hp60c/rgb0/image`、`/ascamera_hp60c/depth0/image_raw`及对应的`camera_info`话题。保留`rgb0/depth0`结构，避免破坏厂商按话题名控制开流的逻辑。设置窗口可修改HP60C请求帧率；默认请求30fps，实机双640×480约15Hz，主界面分别显示请求值和实际接收频率。深度为`16UC1`，按毫米转换成米显示与测距，原始数值保存流程不变。
 
+外部RViz查看HP60C点云时，添加`PointCloud2`，话题选择`/ascamera_hp60c/depth0/points`，`Fixed Frame`选择`ascamera_hp60c_color_0`，颜色可选`AxisColor`或`FlatColor`。当前HP60C与LiDAR的安装外参尚未标定，不能直接用`livox_frame`显示相机点云。相机测试按钮仍显示RGB/深度双图。
+
+驱动已修复“先订阅RGB/深度，再打开RViz无点云”的开流状态错误：HP60C默认流记录为实际的depth/RGB/XYZ标志，避免把通用掩码中的无效高位传给SDK。修改驱动后需执行`./scripts/build.sh`更新软件使用的install目录；现有DEB需重新打包才会包含该修复。
+
 构建脚本从相邻`hp60c_ws/src/ascamera`复制已修复TF的驱动到独立构建目录，安装驱动、加密配置和厂商库到本软件的`ros_ws/install`。运行时不再依赖原HP60C工作区的build/devel；厂商库位于`ros_ws/install/lib/ascamera`，只向HP60C子进程提供库路径。软件仅使用SDK原有配置和开流流程，不增加曝光、时间戳或配准修正。1.1.0的DEB已包含HP60C；更早的安装包不包含此次新增功能。
 
 同一台相机只运行一套驱动。检测到所选型号的外部驱动时复用，标记“外部管理”；断开只分离本软件订阅。软件自有驱动在断开或退出时释放。HP60C的USB权限需覆盖`3482:6723`设备本身，仅有`/dev/video*`权限不够；打包规则已包含对应的`plugdev/uaccess`授权。

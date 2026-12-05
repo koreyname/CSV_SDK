@@ -14,6 +14,7 @@ import tempfile
 import time
 import xmlrpc.client
 
+import numpy as np
 from PyQt5.QtCore import QEvent
 from PyQt5.QtWidgets import QApplication
 
@@ -121,6 +122,45 @@ def main():
         pump(app, lambda: time.monotonic() >= until, 4)
         with xmlrpc.client.ServerProxy(node_api) as node:
             check('duplicate connect keeps same camera process', node.getPid('/hp60c_test')[2] == pid)
+
+        # RViz is commonly opened after the software has started RGB/depth.
+        # A published topic alone does not prove that the SDK can enable XYZ later.
+        from sensor_msgs.msg import PointCloud2
+        clouds = []
+
+        def receive_cloud(message):
+            offsets = {field.name: field.offset for field in message.fields}
+            dtype = np.dtype({'names': ['x', 'y', 'z'], 'formats': ['<f4'] * 3,
+                              'offsets': [offsets[name] for name in ('x', 'y', 'z')],
+                              'itemsize': message.point_step})
+            points = np.ndarray((message.height, message.width), dtype=dtype,
+                                buffer=message.data, strides=(message.row_step, message.point_step))
+            valid = np.isfinite(points['x']) & np.isfinite(points['y']) & np.isfinite(points['z']) & (points['z'] > 0)
+            clouds.append({'time': time.monotonic(), 'frame': message.header.frame_id,
+                           'points': message.width * message.height, 'valid_points': int(valid.sum())})
+
+        topic = '/' + window.config['camera']['namespace'] + '/depth0/points'
+        cloud_subscriber = window.backend.rospy.Subscriber(topic, PointCloud2, receive_cloud, queue_size=1,
+                                                          buff_size=8 * 1024 * 1024)
+        try:
+            check('late RViz pointcloud subscription receives sustained XYZ', pump(app, lambda: len(clouds) >= 30, 15))
+            check('pointcloud has valid geometry in registered color frame', clouds[-1]['valid_points'] > 0
+                  and clouds[-1]['frame'] == snapshots[-1]['streams']['depth']['frame'])
+            check('RGB and depth continue while pointcloud is subscribed',
+                  all(snapshots[-1]['streams'][key]['age'] < 1 for key in ('rgb', 'depth')))
+            report['pointcloud'] = dict(clouds[-1], topic=topic,
+                hz=(len(clouds) - 1) / (clouds[-1]['time'] - clouds[0]['time']))
+        finally:
+            cloud_subscriber.unregister()
+        until = time.monotonic() + 3
+        pump(app, lambda: time.monotonic() >= until, 4)
+        clouds.clear()
+        cloud_subscriber = window.backend.rospy.Subscriber(topic, PointCloud2, receive_cloud, queue_size=1,
+                                                          buff_size=8 * 1024 * 1024)
+        try:
+            check('closing and reopening RViz restores pointcloud', pump(app, lambda: len(clouds) >= 15, 12))
+        finally:
+            cloud_subscriber.unregister()
         report['streams'] = {key: {k: snapshots[-1]['streams'][key][k]
                                   for k in ('hz', 'count', 'width', 'height', 'frame', 'quality', 'error')}
                              for key in ('rgb', 'depth', 'rgb_info', 'depth_info')}

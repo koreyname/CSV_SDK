@@ -100,6 +100,15 @@ int CameraPublisher::onCameraAttached(AS_CAM_PTR pCamera, CamSvrStreamParam_s &p
     bool reconnected = false;
     unsigned int dev_idx = imgPubList.size();
     param.open = true;
+    int initialStreamFlags = param.image_flag;
+    if (initialStreamFlags == DEFAULT_IMG_FLG) {
+        // HP60C's default SDK stream is depth + RGB + XYZ. Unknown bits from
+        // the generic all-streams mask survive subscription pruning and make
+        // a later StartStream (e.g. opening RViz after RGB-D) fail with -85.
+        initialStreamFlags = cam_type == AS_SDK_CAM_MODEL_HP60C
+            ? DEPTH_IMG_FLG | RGB_IMG_FLG | POINTCLOUD_IMG_FLG
+            : 0x0fffffff;
+    }
     memset(&attr_t, 0, sizeof(AS_CAM_ATTR_S));
     ret = AS_SDK_GetCameraAttrs(pCamera, attr_t);
     if (ret != 0) {
@@ -140,7 +149,7 @@ int CameraPublisher::onCameraAttached(AS_CAM_PTR pCamera, CamSvrStreamParam_s &p
                 param.start = true;
                 it->pCamera = pCamera;
                 memcpy(&it->attr_s, &attr_t, sizeof(AS_CAM_ATTR_S));
-                it->stream_flg = 0;
+                it->stream_flg = cam_type == AS_SDK_CAM_MODEL_HP60C ? initialStreamFlags : 0;
                 reconnected = true;
                 dev_idx = imgPubIdx;
                 break;
@@ -156,7 +165,7 @@ int CameraPublisher::onCameraAttached(AS_CAM_PTR pCamera, CamSvrStreamParam_s &p
                 param.start = true;
                 it->pCamera = pCamera;
                 memcpy(&it->attr_s, &attr_t, sizeof(AS_CAM_ATTR_S));
-                it->stream_flg = 0;
+                it->stream_flg = cam_type == AS_SDK_CAM_MODEL_HP60C ? initialStreamFlags : 0;
                 reconnected = true;
                 dev_idx = imgPubIdx;
                 break;
@@ -289,11 +298,7 @@ int CameraPublisher::onCameraAttached(AS_CAM_PTR pCamera, CamSvrStreamParam_s &p
 
         stPublisherInfo.pCamera = pCamera;
         memcpy(&stPublisherInfo.attr_s, &attr_t, sizeof(AS_CAM_ATTR_S));
-        if (param.image_flag == 0) {
-            stPublisherInfo.stream_flg = 0x0fffffff;
-        } else {
-            stPublisherInfo.stream_flg = param.image_flag;
-        }
+        stPublisherInfo.stream_flg = initialStreamFlags;
         stPublisherInfo.camStatus = CAMERA_CLOSED_STATUS;
         imgPubList.push_back(stPublisherInfo);
     }
