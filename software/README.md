@@ -8,14 +8,18 @@
 </div>
 
 <!-- release-version:start -->
-**当前版本：v3.0.2** · Developed by korey · © 2026 korey
+**当前版本：v3.0.3** · Developed by korey · © 2026 korey
 
-[下载 DEB](./kspatial-studio_3.0.2_amd64.deb)
+[下载 DEB](./kspatial-studio_3.0.3_amd64.deb)
 
 ```bash
-sudo apt install ./kspatial-studio_3.0.2_amd64.deb
+sudo apt install ./kspatial-studio_3.0.3_amd64.deb
 ```
 <!-- release-version:end -->
+
+## v3.0.3
+
+ORB-SLAM2 的相机、特征提取和显示参数已固定集成到项目 YAML，与 `robot.yaml` 对齐，运行时无需外部标定文件或 CameraInfo。同步精确的 `bf: 40.0`、近远点阈值和 1500 个特征点，并修正颜色顺序、深度单位和 TUM 回放适配。升级保留原有输出目录及其他用户偏好。
 
 ## v3.0.2
 
